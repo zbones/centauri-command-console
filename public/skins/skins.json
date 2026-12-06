@@ -1,0 +1,4 @@
+[
+  { "id": "classic", "name": "CLASSIC" },
+  { "id": "nostromo", "name": "NOSTROMO", "js": true, "v": 11 }
+]

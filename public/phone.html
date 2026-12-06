@@ -1,0 +1,1398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0b">
+<title>Centauri</title>
+<link rel="manifest" href="phone.webmanifest">
+<link rel="icon" href="brand/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  /* Same '80s ship-console look as the laptop dashboard: green phosphor = Hermes, amber phosphor = Claude. */
+  :root { --bg:#0b0d0b; --bg2:#151815; --panel:rgba(22,25,22,.94); --green:#62f59a; --orange:#ff9a3c; --amber:#ffc23d; --red:#ff4b3a;
+          --text:#d4e2cf; --dim:#7d8877; --line:rgba(98,245,154,.3); --steel:#3a4038;
+          --glow-g:0 0 6px rgba(98,245,154,.8),0 0 18px rgba(98,245,154,.35); --glow-o:0 0 6px rgba(255,154,60,.8),0 0 18px rgba(255,154,60,.35);
+          --head:'Barlow Condensed','Arial Narrow',sans-serif; --mono:'Share Tech Mono',Consolas,monospace; --cut:12px; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; }
+  body { background:radial-gradient(ellipse at 50% 0%,#1c1f1b 0%,var(--bg2) 40%,var(--bg) 100%); background-attachment:fixed; color:var(--text);
+         font-family:var(--mono); font-size:18px; padding:14px 14px 40px; }
+  body::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:50;
+                background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.18) 2px 3px); }
+  .screen { display:flex; flex-direction:column; gap:14px; }
+  .screen[hidden] { display:none; }
+  button { font-family:var(--head); font-weight:700; letter-spacing:2px; text-transform:uppercase; cursor:pointer; }
+  /* the cut-corner metal plate used everywhere */
+  .plate { background:var(--panel); border:1px solid var(--steel);
+           clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut))); }
+
+  /* top bar: name + lamps */
+  .top { display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:2px solid var(--orange); }
+  h1 { font-family:var(--head); font-weight:700; font-size:26px; letter-spacing:6px; margin:0; color:var(--orange); text-shadow:var(--glow-o); flex:1; }
+  .lamps { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 10px; font-size:12px; color:var(--dim); }
+  /* SEND TO on the left, status lamps on the right of the same line */
+  .label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:-6px; }
+  .label-row .label { margin-bottom:0; }
+  .top h1 { min-width:0; }
+  .lists button, .modes button, .nav button { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:380px) { h1 { font-size:22px; letter-spacing:3px; } .modes button { font-size:14px; letter-spacing:1px; } }
+  .lamp { display:flex; align-items:center; gap:4px; }
+  .lamp i { width:10px; height:10px; border-radius:50%; background:#333; display:inline-block; }
+  .lamp.on i { background:var(--green); box-shadow:var(--glow-g); }
+  .lamp.busy i { background:var(--orange); box-shadow:var(--glow-o); animation:blink 1s infinite; }
+  .lamp.off i { background:var(--red); }
+  #silence { font-size:12px; padding:4px 8px; background:transparent; color:var(--dim); border:1px solid #5a5f57; letter-spacing:1px; }
+  #silence.lit { background:var(--red); border-color:var(--red); color:#fff; box-shadow:0 0 12px var(--red); }
+  @keyframes blink { 50% { opacity:.35; } }
+  #warn { color:var(--red); font-size:15px; padding:8px 12px; border-left:4px solid var(--red); }
+  #warn[hidden] { display:none; }
+
+  /* offline / sending status bar */
+  #net { position:sticky; top:0; z-index:5; margin:-14px -14px 0; padding:10px 14px; font-size:15px; text-align:center; }
+  #net[hidden] { display:none; }
+  #net.off { background:#2a1d00; color:var(--amber); border-bottom:1px solid var(--amber); }
+  #net.sync { background:#062a1a; color:var(--green); border-bottom:1px solid var(--green); }
+  #net.rylos { background:#1a2008; color:#c8e86a; border-bottom:1px solid #c8e86a; }
+
+  /* permission pop-ups from Claude / Hermes */
+  #asks:empty { display:none; }
+  .ask { padding:12px; border:2px solid var(--amber); background:#1d1708; margin-bottom:10px; }
+  .ask h3 { margin:0 0 6px; font-family:var(--head); font-size:20px; letter-spacing:1px; color:var(--amber); }
+  .ask pre { margin:0 0 10px; white-space:pre-wrap; word-break:break-word; font-size:14px; max-height:30vh; overflow:auto; color:var(--text); }
+  .ask .left { font-size:13px; color:var(--dim); margin-bottom:8px; }
+  .ask .btns { display:flex; gap:8px; }
+  .ask .btns button { flex:1; padding:14px 0; font-size:17px; border:0; }
+  .ask .allow { background:var(--green); color:var(--bg); }
+  .ask .always { background:transparent; color:var(--green); border:1px solid var(--green) !important; }
+  .ask .deny { background:var(--red); color:#fff; }
+
+  .label { font-family:var(--head); font-weight:600; font-size:14px; letter-spacing:4px; color:var(--dim); margin-bottom:-6px; }
+  .modes { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .modes button { padding:11px 0; font-size:16px; background:transparent; color:var(--dim); border:1px solid var(--steel); }
+  .modes button.on { color:var(--bg); background:var(--green); border-color:var(--green); box-shadow:var(--glow-g); }
+  .modes button[data-mode=claude].on { background:var(--orange); border-color:var(--orange); box-shadow:var(--glow-o); }
+  #modeHint { font-size:14px; color:var(--dim); text-align:center; margin-top:-6px; }
+  #chip { display:none; align-items:center; gap:8px; font-size:15px; color:var(--orange); padding:8px 10px; border:1px dashed var(--orange); }
+  #chip.show { display:flex; }
+  #chip span { flex:1; }
+  #chip button { background:transparent; border:0; color:var(--orange); font-size:18px; padding:0 6px; }
+
+  /* list + nav buttons */
+  .lists { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .lists button { padding:12px 4px; font-size:17px; line-height:1.15; color:var(--amber); background:rgba(255,194,61,.06); border:1px solid rgba(255,194,61,.5); min-height:60px; }
+  .lists button .n { display:block; font-family:var(--mono); font-size:12px; letter-spacing:0; text-transform:none; color:var(--dim); margin-top:3px; }
+  .lists button.new { color:var(--dim); border:1px dashed var(--steel); background:transparent; }
+  .nav { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .nav button { padding:14px 0; font-size:17px; background:transparent; color:var(--green); border:1px solid var(--line); }
+
+  #mic { align-self:center; width:min(50vw,210px); aspect-ratio:1; border-radius:50%; border:4px solid var(--green);
+         background:radial-gradient(circle,rgba(98,245,154,.14),rgba(98,245,154,.03)); color:var(--green); font-size:22px; letter-spacing:3px;
+         box-shadow:var(--glow-g), inset 0 0 30px rgba(0,0,0,.6); margin:4px 0; }
+  .micwrap { position:relative; display:flex; justify-content:center; }
+  #awake { position:absolute; right:0; bottom:6px; font-size:12px; letter-spacing:1px; padding:7px 9px; background:transparent; color:var(--dim); border:1px solid #5a5f57; }
+  #awake.lit { background:var(--amber); border-color:var(--amber); color:var(--bg); box-shadow:0 0 12px rgba(255,194,61,.6); }
+  #mic.live { border-color:var(--red); color:#fff; background:var(--red); box-shadow:0 0 40px var(--red); animation:pulse 1s infinite; }
+  #mic.busy { border-color:var(--amber); color:var(--amber); background:transparent; box-shadow:0 0 24px rgba(255,194,61,.4); }
+  @keyframes pulse { 50% { box-shadow:0 0 70px var(--red); } }
+  #state { text-align:center; min-height:1.4em; color:var(--dim); font-size:16px; }
+  #state.live { color:var(--red); font-weight:bold; }
+  textarea, input[type=text] { width:100%; font:inherit; color:var(--text); background:#070907; border:1px solid var(--steel); padding:12px; border-radius:0; }
+  textarea:focus, input[type=text]:focus { outline:none; border-color:var(--green); box-shadow:var(--glow-g); }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:flex; gap:10px; }
+  .row button { flex:1; padding:16px 0; font-size:20px; border:0; }
+  #send { background:var(--green); color:var(--bg); box-shadow:var(--glow-g); }
+  #send.claude { background:var(--orange); box-shadow:var(--glow-o); }
+  #send.stop { background:var(--red); color:#fff; box-shadow:none; }
+  #clear { flex:0 0 30%; background:transparent; color:var(--dim); border:1px solid var(--steel); }
+  #claudeLine { font-size:15px; color:var(--orange); min-height:1.2em; text-align:center; }
+  #claudeLine:empty { display:none; }
+
+  /* replies */
+  .out { background:#070907; border:1px solid var(--steel); border-left:4px solid var(--green); padding:12px; display:none; }
+  .out.show { display:block; }
+  .out.claude { border-left-color:var(--orange); }
+  .out.bad { border-left-color:var(--red); color:#ffb3a8; }
+  .out.saved { border-left-color:var(--amber); }
+  .msg { white-space:pre-wrap; word-break:break-word; }
+  .code { position:relative; margin:8px 0; border:1px solid var(--line); background:#0f140f; }
+  .code pre { margin:0; padding:10px 10px 10px; white-space:pre-wrap; word-break:break-all; font-size:15px; color:var(--green); }
+  .code button { display:block; width:100%; padding:10px 0; font-size:15px; background:rgba(98,245,154,.1); color:var(--green); border:0; border-top:1px solid var(--line); }
+  .code button.ok { background:var(--green); color:var(--bg); }
+  .undo { margin-top:10px; padding:8px 14px; font-size:15px; background:transparent; color:var(--amber); border:1px solid var(--amber); display:none; }
+  label.speak { display:flex; align-items:center; gap:8px; color:var(--dim); justify-content:center; font-size:16px; }
+  label.speak input { width:22px; height:22px; accent-color:var(--green); }
+
+  /* sub-screens */
+  .sub-head { display:flex; align-items:center; gap:12px; padding-bottom:8px; border-bottom:2px solid var(--amber); }
+  .back { font-size:16px; padding:10px 14px; background:transparent; color:var(--green); border:1px solid var(--green); }
+  .sub-head h2 { margin:0; font-family:var(--head); font-weight:700; font-size:24px; letter-spacing:3px; color:var(--amber); text-shadow:0 0 8px rgba(255,194,61,.5); }
+  .add { display:flex; gap:8px; }
+  .add input { flex:1; min-width:0; }
+  .add button { font-size:16px; padding:0 14px; border:0; }
+  #lvAdd { background:var(--amber); color:var(--bg); }
+  #lvMic { background:transparent; color:var(--green); border:1px solid var(--green); font-size:18px; min-width:58px; }
+  #lvMic.live { background:var(--red); border-color:var(--red); color:#fff; font-size:14px; }
+  #lvMic.busy { color:var(--amber); border-color:var(--amber); }
+  .hint { color:var(--dim); font-size:15px; min-height:1.2em; }
+  .hint.live { color:var(--red); font-weight:bold; }
+  .items { list-style:none; margin:0; padding:0; }
+  .items li { border-bottom:1px dashed var(--steel); }
+  .items label { display:flex; align-items:center; gap:14px; padding:12px 4px; }
+  .items input { width:28px; height:28px; flex:none; accent-color:var(--amber); }
+  .items li.done span { text-decoration:line-through; color:var(--dim); }
+  .empty { color:var(--dim); text-align:center; padding:20px 0; }
+  #lvClearChecked { padding:14px; font-size:16px; background:transparent; color:var(--red); border:1px solid var(--red); }
+  #lvClearChecked:disabled { opacity:.35; }
+
+  /* project cards */
+  .card { padding:12px 14px; }
+  .card h3 { margin:0 0 4px; font-family:var(--head); font-size:21px; letter-spacing:1px; color:var(--text); display:flex; gap:8px; align-items:center; }
+  .card .st { font-family:var(--mono); font-size:12px; padding:2px 6px; border:1px solid var(--green); color:var(--green); letter-spacing:0; }
+  .card .st.stuck { border-color:var(--red); color:var(--red); }
+  .card .st.idea { border-color:var(--dim); color:var(--dim); }
+  .card .st.local { border-color:var(--amber); color:var(--amber); }
+  .card p { margin:4px 0 0; font-size:15px; color:var(--dim); }
+  .card.picked { border-color:var(--orange); box-shadow:inset 0 0 0 1px var(--orange); }
+  .card button { margin-top:10px; padding:10px 12px; font-size:15px; background:transparent; color:var(--orange); border:1px solid var(--orange); }
+
+  /* snap song cards */
+  #snapBtn { padding:22px 0; font-size:24px; background:var(--orange); color:var(--bg); border:0; box-shadow:var(--glow-o); }
+  #snapBtn:disabled { opacity:.4; }
+  #snapPrev { max-width:100%; display:none; border:1px solid var(--steel); }
+  .nav .wide { grid-column:1/-1; }
+  #phCam, #phPick { padding:22px 0; font-size:22px; background:var(--orange); color:var(--bg); border:0; box-shadow:var(--glow-o); }
+  #phCam:disabled, #phPick:disabled { opacity:.4; }
+  #phThumbs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  #phThumbs img { width:100%; aspect-ratio:1; object-fit:cover; border:1px solid var(--steel); }
+  #phAskBox { display:flex; flex-direction:column; gap:8px; }
+  #phAskBox[hidden] { display:none; }
+  #phNote { min-height:70px; }
+  #phAsk { padding:16px 0; font-size:19px; background:var(--orange); color:var(--bg); border:0; box-shadow:var(--glow-o); }
+  /* LIGHTS screen */
+  .lt-seg { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:6px; }
+  .lt-seg button { padding:12px 0; font-size:15px; letter-spacing:1px; background:transparent; color:var(--dim); border:1px solid var(--steel); }
+  .lt-seg button.on { color:var(--bg); background:var(--amber); border-color:var(--amber); box-shadow:0 0 12px rgba(255,194,61,.5); }
+  .lt-grid { display:grid; gap:8px; }
+  .lt-grid.three { grid-template-columns:repeat(3,1fr); }
+  .lt-grid.five { grid-template-columns:repeat(5,1fr); }
+  .lt-grid button { padding:16px 0; font-size:17px; letter-spacing:1px; background:rgba(255,194,61,.06); color:var(--amber); border:1px solid rgba(255,194,61,.5); }
+  .lt-grid.five button { font-size:15px; padding:14px 0; }
+  .lt-grid .lt-stop { color:#fff; background:var(--red); border-color:var(--red); }
+  .lt-grid .wide3 { grid-column:1/-1; }
+  .lt-grid .lt-chill { color:#9fd8ff; border-color:#7a6bff; background:linear-gradient(90deg,rgba(25,230,255,.12),rgba(42,75,255,.14),rgba(162,59,255,.14)); }
+  .lt-colors { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .lt-sw { aspect-ratio:1.6; border:1px solid #000; background:var(--c); box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); }
+  .lt-cmd.busy { opacity:.45; }
+  .lt-cmd.ok { box-shadow:0 0 0 2px var(--amber), 0 0 16px rgba(255,194,61,.6); }
+  #ltOut { border-left-color:var(--amber); }
+  #ltOut.bad { border-left-color:var(--red); color:#ffb3a8; }
+  .lt-jobs li { padding:10px 4px; font-size:16px; }
+  /* CALENDAR screen (amber = mine, pale blue = shared calendar) */
+  .cal-nav { display:flex; align-items:center; gap:8px; }
+  .cal-nav button { padding:10px 14px; font-size:16px; background:transparent; color:var(--green); border:1px solid var(--green); }
+  .cal-nav .m { flex:1; text-align:center; font-family:var(--head); font-weight:700; font-size:22px; letter-spacing:3px; color:var(--amber); }
+  .cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+  .cal-dow { text-align:center; font-family:var(--head); font-size:12px; letter-spacing:1px; color:var(--dim); }
+  .cal-cell { height:54px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:4px 0 0; background:rgba(0,0,0,.35);
+              border:1px solid #2f342d; color:var(--text); font-family:var(--head); font-size:17px; letter-spacing:0; min-width:0; }
+  .cal-cell.out { opacity:.35; } .cal-cell.past { color:var(--dim); }
+  .cal-cell.today { border-color:var(--amber); box-shadow:inset 0 0 0 1px var(--amber); color:var(--amber); }
+  .cal-cell.picked { background:rgba(98,245,154,.12); border-color:var(--green); }
+  .cal-marks { display:flex; gap:3px; flex-wrap:wrap; justify-content:center; }
+  .cal-marks i { width:7px; height:7px; border-radius:50%; }
+  .cal-marks i.me { background:var(--amber); } .cal-marks i.cc { background:#8fc8e8; }
+  .cal-items li { display:flex; align-items:center; gap:10px; padding:11px 4px; font-size:16px; }
+  .cal-items li b { flex:0 0 66px; font-weight:normal; }
+  .cal-items li.me b { color:var(--amber); } .cal-items li.cc b { color:#8fc8e8; }
+  .cal-items li span { flex:1; min-width:0; word-break:break-word; }
+  .cal-items li button { background:transparent; color:var(--red); border:1px solid var(--red); padding:6px 10px; font-size:14px; }
+  .cal-form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+  .cal-grid, .cal-nav, .cal-form, #calView .hint { min-width:0; max-width:100%; }
+  .cal-form input, .cal-form select { font:inherit; font-size:16px; color:var(--text); background:#070907; border:1px solid var(--steel); padding:11px; min-width:0; width:100%; }
+  .cal-form #cTitle { grid-column:1/-1; }
+  .cal-form button { padding:13px 0; font-size:18px; background:var(--amber); color:var(--bg); border:0; }
+  #cAlert { position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:10px; padding:12px; background:#1d1a10; border:2px solid var(--amber);
+            color:var(--amber); font-family:var(--head); font-size:20px; letter-spacing:1px; box-shadow:0 0 16px rgba(255,194,61,.5); }
+  #cAlert[hidden], #jAlert[hidden] { display:none; }
+  #cAlert span, #jAlert span { flex:1; }
+  #cAlert button { padding:10px 16px; font-size:17px; background:var(--amber); color:var(--bg); border:0; }
+  /* JOBS screen + the "long job finished" bar */
+  #jAlert { position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:10px; padding:12px; background:#0b1d12; border:2px solid var(--green);
+            color:var(--green); font-family:var(--head); font-size:19px; letter-spacing:1px; box-shadow:var(--glow-g); }
+  #jAlert button { padding:10px 14px; font-size:16px; background:var(--green); color:var(--bg); border:0; }
+  .job { padding:12px 14px; margin-bottom:10px; }
+  .job .who { display:flex; align-items:center; gap:8px; font-family:var(--head); font-weight:700; font-size:20px; letter-spacing:2px; }
+  .job .who small { font-family:var(--mono); font-weight:normal; font-size:13px; letter-spacing:0; color:var(--dim); margin-left:auto; }
+  .job.claude .who { color:var(--orange); } .job.hermes .who { color:var(--green); } .job.comfy .who { color:var(--amber); }
+  .job .what { margin-top:4px; font-size:15px; color:var(--text); word-break:break-word; }
+  .job .doing { margin-top:4px; font-size:14px; color:var(--dim); }
+  .job .doing::before { content:'▸ '; }
+  .job button { margin-top:10px; padding:10px 14px; font-size:15px; background:transparent; color:var(--red); border:1px solid var(--red); }
+  .jobs-done li { display:flex; gap:10px; align-items:baseline; padding:10px 4px; font-size:15px; }
+  .jobs-done li b { flex:0 0 76px; font-weight:normal; font-family:var(--head); letter-spacing:1px; }
+  .jobs-done li.claude b { color:var(--orange); } .jobs-done li.hermes b { color:var(--green); } .jobs-done li.comfy b { color:var(--amber); }
+  .jobs-done li span { flex:1; min-width:0; word-break:break-word; }
+  .jobs-done li em { font-style:normal; color:var(--dim); font-size:13px; white-space:nowrap; }
+  .jobs-done li.bad em { color:var(--red); }
+</style>
+</head>
+<body>
+<div id="net" hidden></div>
+<div id="jAlert" hidden>&#x2714;&#xFE0E; <span id="jAlertText"></span><button id="jAlertOk">OK</button></div>
+<div id="cAlert" hidden>&#x23F0;&#xFE0E; <span id="cAlertText"></span><button id="cAlertOk">OK</button></div>
+
+<!-- ===================== HOME ===================== -->
+<div class="screen" id="home">
+  <div class="top plate">
+    <h1>CENTAURI</h1>
+    <button id="silence" title="SILENCE: no spoken replies or beeps, here or on the laptop, until you press it again">&#x1F50A; SILENCE</button>
+  </div>
+  <div id="warn" class="plate" hidden></div>
+
+  <div id="asks"></div>
+
+  <div class="label-row">
+    <div class="label">SEND TO</div>
+    <div class="lamps">
+      <span class="lamp" id="lpLaptop"><i></i>LAPTOP</span>
+      <span class="lamp" id="lpRylos" title="Second computer: takes over lists, calendar and Claude (talk) when this one is off"><i></i>RYLOS</span>
+      <span class="lamp" id="lpHermes"><i></i>HERMES</span>
+      <span class="lamp" id="lpClaude"><i></i>CLAUDE</span>
+    </div>
+  </div>
+  <div class="modes" role="group" aria-label="Where it goes">
+    <button data-mode="auto" class="on">Auto</button>
+    <button data-mode="inbox">Inbox</button>
+    <button data-mode="ask">Hermes</button>
+    <button data-mode="claude">Claude</button>
+  </div>
+  <div id="modeHint"></div>
+  <div id="chip" class="plate"><span></span><button id="chipX" aria-label="Unpick project">&#x2715;</button></div>
+
+  <div class="micwrap">
+    <button id="mic">TAP TO<br>TALK</button>
+    <button id="awake" title="AWAKE: keeps this phone's screen on while Centauri is open, so you see Claude's and Hermes's pop-ups. Uses more battery.">&#x2600; AWAKE</button>
+  </div>
+  <div id="state">Tap the circle, talk, tap again when done.</div>
+
+  <textarea id="text" placeholder="…or type here. You can fix what it heard before sending."></textarea>
+  <div class="row">
+    <button id="clear">CLEAR</button>
+    <button id="send">SEND</button>
+  </div>
+  <div id="claudeLine"></div>
+  <label class="speak"><input type="checkbox" id="speak"> Read answers out loud</label>
+
+  <div class="out" id="out"><div id="reply"></div><button class="undo" id="undo">Undo</button></div>
+
+  <div class="label">LISTS</div>
+  <div class="lists" id="lists"><div class="empty" style="grid-column:1/-1">Loading lists…</div></div>
+
+  <div class="nav">
+    <button id="goPhoto" title="Take a photo or pick photos and send them to Claude">&#x1F4F7; SEND PHOTO</button>
+    <button id="goProjects">PROJECTS</button>
+    <button id="goCal" title="Month calendar: your items + a shared calendar">&#x1F4C5;&#xFE0E; CALENDAR</button>
+    <button id="goJobs" title="What Claude, Hermes and ComfyUI are working on, and what finished">&#x2699;&#xFE0E; JOBS</button>
+  </div>
+</div>
+
+<!-- ===================== JOBS ===================== -->
+<div class="screen" id="jobsView" hidden>
+  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2>JOBS</h2></div>
+  <div class="hint">What Claude, Hermes and ComfyUI are doing. When a job of 2 minutes or more finishes, the phone buzzes (while Centauri is open; AWAKE keeps the screen on).</div>
+  <div class="label">RUNNING NOW</div>
+  <div id="jobsNow"><div class="empty">Loading…</div></div>
+  <div class="label">FINISHED LATELY</div>
+  <ul class="items jobs-done" id="jobsDone"></ul>
+  <div class="hint" id="jobsMsg"></div>
+</div>
+
+<!-- ===================== CALENDAR ===================== -->
+<div class="screen" id="calView" hidden>
+  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2>CALENDAR</h2></div>
+  <div class="cal-nav"><button id="cPrev" aria-label="Previous month">&#9664;</button><span class="m" id="cMonth">--</span><button id="cNext" aria-label="Next month">&#9654;</button></div>
+  <div class="cal-grid" id="cGrid"></div>
+  <div class="hint"><span style="color:var(--amber)">&#9679;</span> mine &nbsp; <span style="color:#8fc8e8">&#9679;</span> <span id="cCcName">Shared calendar</span> &nbsp;· tap a day</div>
+  <div class="label" id="cDayTitle">TODAY</div>
+  <ul class="items cal-items" id="cItems"></ul>
+  <div class="cal-form">
+    <input type="text" id="cTitle" placeholder="Add: what is it?" maxlength="140" autocomplete="off">
+    <input type="text" id="cTime" placeholder="time (blank = all day)" maxlength="9" autocomplete="off">
+    <select id="cEvery"><option value="">ONCE</option><option value="week">EVERY WEEK</option><option value="year">EVERY YEAR</option></select>
+    <button id="cAdd" style="grid-column:1/-1">ADD TO THIS DAY</button>
+  </div>
+  <div class="hint" id="cMsg">Timed items: spoken + phone buzz an hour before. Hermes and Claude mention them the day before.</div>
+</div>
+
+<!-- ===================== ONE LIST ===================== -->
+<div class="screen" id="listView" hidden>
+  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2 id="lvName"></h2></div>
+  <div class="add">
+    <input type="text" id="lvText" placeholder="Add items…" enterkeyhint="done" autocomplete="off">
+    <button id="lvMic" aria-label="Say items">&#x1F3A4;</button>
+    <button id="lvAdd">ADD</button>
+  </div>
+  <div class="hint" id="lvState">Type or tap 🎤. Commas or "and" add several at once.</div>
+  <div class="out" id="lvOut"><div id="lvReply"></div><button class="undo" id="lvUndo">Undo</button></div>
+  <ul class="items" id="lvItems"></ul>
+  <button id="lvClearChecked" disabled>DELETE CHECKED</button>
+</div>
+
+<!-- ===================== PROJECTS ===================== -->
+<div class="screen" id="projView" hidden>
+  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2>PROJECTS</h2></div>
+  <div class="hint">Tap TALK TO CLAUDE ABOUT THIS and your next Claude message is about that project.</div>
+  <div id="projList"><div class="empty">Loading…</div></div>
+</div>
+
+<!-- ===================== SEND SNAP / SEND PHOTO ===================== -->
+<div class="screen" id="snapView" hidden>
+  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2>SEND TO CLAUDE</h2></div>
+  <div class="hint">Photos go to the Snaps folder in the vault on the laptop. Then say what Claude should do with them.</div>
+  <div class="row">
+    <button id="phCam">&#x1F4F7; SNAP</button>
+    <button id="phPick">&#x1F5BC; PHOTOS</button>
+  </div>
+  <input type="file" id="phCamFile" accept="image/*" capture="environment" hidden>
+  <input type="file" id="phPickFile" accept="image/*" multiple hidden>
+  <div class="hint" id="phState"></div>
+  <div id="phThumbs"></div>
+  <div id="phAskBox" hidden>
+    <textarea id="phNote" placeholder="What should Claude do with it? (optional)"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button id="phAsk">ASK CLAUDE</button>
+      <button id="phObs" style="padding:16px 0;font-size:19px;background:transparent;color:var(--orange);border:1px solid var(--orange)" title="Save straight to the Inbox note, no Claude chat">SEND TO OBSIDIAN</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k,d){ try{ const v=localStorage.getItem('cphone.'+k); return v==null?d:JSON.parse(v);}catch{return d;} },
+                set(k,v){ try{ localStorage.setItem('cphone.'+k, JSON.stringify(v)); }catch{} } };
+const buzz = p => { if (navigator.vibrate) navigator.vibrate(p); };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+// Keep a copy of this page on the phone, so it opens with the laptop off.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './phone' }).catch(() => {});
+
+// ---------- talking to the laptop, or to Rylos when the laptop is off ----------
+// The page comes from the laptop (https://my-pc.<tailnet>.ts.net). When the laptop doesn't answer, the things Rylos can do
+// (lists, calendar, Inbox, photos, Claude in TALK mode, jobs) go to Rylos instead: the same address on Rylos's name.
+// If neither answers, the error is marked "offline" so the page can save the change on the phone instead.
+const ON_RYLOS_PAGE = /^rylos\./i.test(location.hostname);           // page opened straight from Rylos
+const RYLOS = ON_RYLOS_PAGE ? '' : store.get('rylosUrl', '');                // a second always-on computer: only if its address was saved on this phone
+const HAS_RYLOS = ON_RYLOS_PAGE || !!RYLOS;
+const RYLOS_CAN = /^\/api\/(status|silence|asks|jobs|lists|list|list\/(add|check|clear|new)|capture|photo|calendar|calendar\/(add|delete|alerts)|claude-stream|claude\/stop)(\?|$)/;
+let onRylos = ON_RYLOS_PAGE;                                           // true = the laptop is off and Rylos is answering
+let rylosOk = null;                                                     // Rylos answered the last check (for its lamp)
+
+async function call(base, path, { body, raw, timeout = 8000, get = false } = {}) {
+  const headers = { 'X-Centauri': '1' };
+  let payload;
+  if (raw) { payload = raw; headers['Content-Type'] = 'application/octet-stream'; }
+  else if (!get) { payload = JSON.stringify(body || {}); headers['Content-Type'] = 'application/json'; }
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeout);
+  let r;
+  try { r = await fetch(base + path, { method: get ? 'GET' : 'POST', headers, body: payload, signal: ctl.signal }); }
+  catch { const e = new Error('no answer'); e.offline = true; throw e; }
+  finally { clearTimeout(t); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.pair && !base && !call.pairing) {                  // not paired yet: ask for the pairing code once
+    call.pairing = true;
+    try {
+      const code = (window.prompt('Enter the pairing code that Centauri Setup showed you (it is also in config.json on the computer):') || '').trim();
+      if (!code) throw new Error('This phone is not paired yet.');
+      const pr = await fetch('/api/pair', { method: 'POST', headers: { 'X-Centauri': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+      const pj = await pr.json().catch(() => ({}));
+      if (!pr.ok) throw new Error(pj.error || 'Pairing did not work.');
+    } finally { call.pairing = false; }
+    return call(base, path, { body, raw, timeout, get });                        // paired: do the original request again
+  }
+  if (!r.ok) throw new Error(j.error || `${base ? 'Rylos' : 'Laptop'} said no (${r.status})`);
+  return j;
+}
+function offlineError() {
+  const e = new Error(HAS_RYLOS ? 'Can\'t reach the laptop or Rylos. Is Tailscale on, on the phone?' : 'Can\'t reach the laptop. Is it on, with Centauri running and Tailscale on?');
+  e.offline = true;
+  return e;
+}
+async function viaRylos(path, opts) {
+  try { const j = await call(RYLOS, path, opts); rylosOk = true; setRylos(true); return j; }
+  catch (e) { if (e.offline) { rylosOk = false; setRylos(false); throw offlineError(); } throw e; }
+}
+async function api(path, opts = {}) {
+  const rylosCan = HAS_RYLOS && RYLOS_CAN.test(path);
+  if (offline && onRylos && rylosCan) return viaRylos(path, opts);      // laptop known to be off (pollStatus watches for it coming back)
+  if (ON_RYLOS_PAGE) throw new Error('That needs the laptop. Open Centauri from the laptop link when the laptop is on.');
+  try { const j = await call('', path, opts); setOffline(false); return j; }
+  catch (e) {
+    if (!e.offline) { setOffline(false); throw e; }
+    setOffline(true);
+    if (rylosCan) return viaRylos(path, opts);
+    throw offlineError();
+  }
+}
+const apiGet = (path, timeout) => api(path, { get: true, timeout });
+// Quick check (a few seconds) whether the LAPTOP answers. Used before voice uploads, so a dropped
+// link (laptop off, Tailscale off) doesn't leave the page on HEARING… for the full 2-minute upload wait.
+async function reachable(ms = 3500) {
+  if (ON_RYLOS_PAGE) return false;
+  try { await call('', '/api/silence', { get: true, timeout: ms }); setOffline(false); return true; }
+  catch (e) { if (e.offline) setOffline(true); return !e.offline; }
+}
+
+// ---------- changes saved on the phone while offline ----------
+const Q = {
+  all: () => store.get('queue', []),
+  save: q => { store.set('queue', q); updateNet(); },
+  push: op => { op.id = Date.now() + '-' + Math.random().toString(36).slice(2, 7); Q.save([...Q.all(), op]); return op.id; },
+  drop: id => Q.save(Q.all().filter(o => o.id !== id)),
+};
+// Voice recordings kept on the phone (no signal, laptop off). Stored in IndexedDB because they're too big for localStorage.
+// target = { to: 'front', mode } or { to: 'list', name }
+const VoiceQ = {
+  n: 0,
+  db() {
+    return this._db || (this._db = new Promise((ok, no) => {
+      const r = indexedDB.open('cphone-voice', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('notes', { keyPath: 'id' });
+      r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+    }));
+  },
+  async run(mode, fn) {
+    const db = await this.db();
+    return new Promise((ok, no) => {
+      const tx = db.transaction('notes', mode), st = tx.objectStore('notes');
+      let out; const req = fn(st); if (req) req.onsuccess = () => { out = req.result; };
+      tx.oncomplete = () => ok(out); tx.onerror = () => no(tx.error);
+    });
+  },
+  async add(blob, target) { await this.run('readwrite', s => s.put({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), blob, type: blob.type, target })); await this.count(); },
+  all() { return this.run('readonly', s => s.getAll()).then(a => (a || []).sort((x, y) => x.id < y.id ? -1 : 1)); },
+  async del(id) { await this.run('readwrite', s => s.delete(id)); await this.count(); },
+  async count() { try { this.n = await this.run('readonly', s => s.count()) || 0; } catch { this.n = 0; } updateNet(); return this.n; },
+};
+// Turn each kept recording into words on the laptop, then send it on like anything else saved offline.
+async function flushVoice() {
+  if (!VoiceQ.n) return;
+  for (const v of await VoiceQ.all()) {
+    let heard;
+    try { heard = ((await api('/api/stt', { raw: new Blob([v.blob], { type: v.type }), timeout: 120000 })).text || '').trim(); }
+    catch (e) { if (e.offline) throw e; heard = ''; }
+    if (heard) {
+      const t = v.target || { to: 'front', mode: 'inbox' };
+      Q.push(t.to === 'list' ? { op: 'add', name: t.name, text: heard } : { op: 'front', text: heard, mode: t.mode });
+    }
+    await VoiceQ.del(v.id);
+  }
+}
+
+let offline = ON_RYLOS_PAGE;                                            // true = the LAPTOP can't be reached
+function setOffline(v) { if (ON_RYLOS_PAGE) return; if (offline !== v) { offline = v; if (!v) onRylos = false; updateNet(); lamps(); } }
+const noServer = () => offline && !onRylos;              // neither the laptop nor Rylos is answering
+function setRylos(v) { if (ON_RYLOS_PAGE) return; if (onRylos !== v && (offline || !v)) { onRylos = v; updateNet(); lamps(); } }
+function updateNet() {
+  const n = Q.all().length + VoiceQ.n, el = $('#net');
+  if (offline && onRylos) {
+    el.hidden = false; el.className = 'rylos';
+    el.textContent = `LAPTOP OFF · working through RYLOS: lists, calendar, Inbox, Claude (talk)${n ? ` · ${plural(n, 'item')} waiting for the laptop` : ''}`;
+  } else if (offline) {
+    el.hidden = false; el.className = 'off';
+    el.textContent = `OFFLINE · ${HAS_RYLOS ? 'laptop and Rylos' : 'laptop'} not reachable${n ? ` · ${plural(n, 'change')} saved on the phone` : ''}`;
+  } else if (n) {
+    el.hidden = false; el.className = 'sync';
+    el.textContent = `Sending ${plural(n, 'saved change')} to the laptop…`;
+  } else el.hidden = true;
+}
+
+function runOp(op) {
+  if (op.op === 'add') return api('/api/list/add', { body: { name: op.name, text: op.text } });
+  if (op.op === 'check') return api('/api/list/check', { body: { name: op.name, index: -1, text: op.text, done: op.done } });
+  if (op.op === 'clear') return api('/api/list/clear', { body: { name: op.name } });
+  if (op.op === 'front') return api('/api/front-door', { body: { text: op.text, mode: op.mode, previous: store.get('hermesId', null) }, timeout: 300000 })
+    .then(r => { if (r.id) store.set('hermesId', r.id); return r; });
+  return Promise.resolve();
+}
+
+// Send saved changes one at a time, oldest first. Stops (and keeps the rest) if the laptop and Rylos both drop out again.
+// Hermes notes need the laptop: with the laptop off they wait, while list changes go through Rylos.
+let flushing = false;
+async function flush() {
+  if (flushing || !(Q.all().length || VoiceQ.n)) return;
+  flushing = true;
+  const notes = [];
+  try {
+    if (!offline) try { await flushVoice(); } catch {}            // recordings need the laptop's speech-to-text
+    for (const op of Q.all()) {
+      if (!Q.all().some(o => o.id === op.id)) continue;            // undone meanwhile
+      if (op.op === 'front' && offline) continue;                  // Hermes: wait for the laptop
+      try {
+        const r = await runOp(op);
+        if (op.op === 'front' && r && r.reply) notes.push(r.reply);
+      } catch (e) {
+        if (e.offline && op.op === 'front') continue;              // the laptop just went off: keep it, carry on with the lists
+        if (e.offline) return;                                     // still offline: try again later
+        notes.push(`Couldn't save "${op.text || op.name}": ${e.message}`);
+      }
+      Q.drop(op.id);
+    }
+    if (notes.length) showOut('Sent what you saved while offline:\n\n' + notes.join('\n\n'));
+    loadLists();
+    if (cur) refreshList();
+  } finally { flushing = false; updateNet(); }
+}
+// Check back regularly, and whenever the phone gets a connection or the app is reopened.
+setInterval(() => { if (Q.all().length || VoiceQ.n) flush(); else if (offline) loadLists(); }, 15000);
+VoiceQ.count().then(n => { if (n) flush(); });
+window.addEventListener('online', () => { flush(); loadLists(); pollStatus(); });
+// ---------- AWAKE switch: keep the screen on while this page is open ----------
+// Uses Chrome's Screen Wake Lock. Android drops it when the page is hidden, so it is taken again when you come back.
+let wakeOn = store.get('awake', false), wakeLock = null;
+const say = msg => { $('#state').textContent = msg; };
+async function wakeApply() {
+  $('#awake').classList.toggle('lit', wakeOn);
+  if (wakeOn && !wakeLock && !document.hidden) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch (e) {
+      wakeOn = false; store.set('awake', false); $('#awake').classList.remove('lit');
+      say("This phone wouldn't keep the screen on (" + (e.message || 'not allowed') + ').');
+    }
+  } else if (!wakeOn && wakeLock) { try { await wakeLock.release(); } catch {} wakeLock = null; }
+}
+$('#awake').onclick = () => {
+  if (!('wakeLock' in navigator)) { say("This browser can't keep the screen on. Open Centauri in Chrome."); return; }
+  wakeOn = !wakeOn; store.set('awake', wakeOn); wakeApply();
+  if (wakeOn) say('AWAKE on: the screen stays on while Centauri is open.');
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && wakeOn) wakeApply(); });
+if ('wakeLock' in navigator) wakeApply(); else $('#awake').hidden = true;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); pollStatus(); pollAsks(); if (!cur) loadLists(); } });
+
+// Same splitting the laptop does: "milk, eggs and bread" -> 3 items.
+function splitItems(text) {
+  return String(text || '').replace(/^\s*(?:please\s+)?(?:add|put|buy|get)\s+/i, '')
+    .split(/\s*(?:,|;|\n|\band\b)\s*/i)
+    .map(s => s.replace(/^[-*\s]+|[.!?\s]+$/g, '').trim()).filter(Boolean).slice(0, 30);
+}
+
+// ---------- status lamps + red warnings (same self-check as SYSTEMS on the laptop) ----------
+let status = null;
+function lamps() {
+  const set = (id, cls) => { $(id).className = 'lamp ' + cls; };
+  const live = !offline || onRylos;                       // someone (laptop or Rylos) is answering
+  if (ON_RYLOS_PAGE) $('#lpLaptop').hidden = true;
+  else set('#lpLaptop', offline ? 'off' : status ? 'on' : '');
+  $('#lpRylos').hidden = !HAS_RYLOS;
+  set('#lpRylos', onRylos ? 'on' : rylosOk === true ? 'on' : rylosOk === false ? 'off' : '');
+  set('#lpHermes', offline || !status ? '' : status.hermesOff ? 'off' : status.hermes ? 'on' : 'off');
+  set('#lpClaude', !live || !status ? '' : (status.claudeBusy || claudeRunning) ? 'busy' : 'on');
+  const w = (live && status && status.warnings) || [];
+  $('#warn').hidden = !w.length;
+  $('#warn').textContent = w.map(x => '⚠ ' + x).join('\n');
+  showSilence(!!(status && status.silenced));
+}
+// SILENCE: the same switch as the top bar on the laptop.
+function showSilence(on) {
+  $('#silence').classList.toggle('lit', on);
+  $('#silence').innerHTML = on ? '&#x1F507; SILENCED' : '&#x1F50A; SILENCE';
+}
+$('#silence').onclick = async () => {
+  const on = !$('#silence').classList.contains('lit');
+  showSilence(on);
+  try { await api('/api/silence', { body: { on } }); if (status) status.silenced = on; showOut(on ? 'SILENCED: no voice or beeps until you press it again.' : 'Sound is back on.'); }
+  catch (e) { showSilence(!on); showOut('Could not switch SILENCE: ' + e.message, true); }
+};
+// Laptop first; when it's off, Rylos's status instead (and the laptop is checked again every time, so it takes over when it's back).
+let rylosCheckedAt = 0;
+async function pollStatus() {
+  if (document.hidden) return;
+  try {
+    if (offline && onRylos && !ON_RYLOS_PAGE) {
+      try { status = await call('', '/api/status', { get: true, timeout: 4000 }); setOffline(false); }
+      catch (e) { if (!e.offline) setOffline(false); status = await apiGet('/api/status', 10000); }
+    } else status = await apiGet('/api/status', 10000);
+  } catch {}
+  // Rylos's lamp: checked once a minute while the laptop is on, so you know the backup is ready.
+  if (HAS_RYLOS && !onRylos && Date.now() - rylosCheckedAt > 60000) {
+    rylosCheckedAt = Date.now();
+    call(RYLOS, '/api/status', { get: true, timeout: 6000 }).then(() => { rylosOk = true; }, () => { rylosOk = false; }).then(lamps);
+  }
+  lamps();
+}
+setInterval(pollStatus, 15000);
+
+// ---------- permission pop-ups: Claude or Hermes asking mid-job ----------
+// Same questions as the boxes on the laptop; answering here answers there too.
+let askIds = '';
+async function pollAsks() {
+  if (document.hidden || offline) return;
+  let list = [];
+  try { list = await apiGet('/api/asks', 6000); } catch { return; }
+  const ids = list.map(a => a.id).join(',');
+  if (list.some(a => !(askIds || '').includes(a.id))) buzz([200, 100, 200]);
+  const left = a => { const s = Math.ceil(a.left / 1000); return s >= 120 ? `${Math.ceil(s / 60)} min` : `${s} s`; };
+  const leftLine = a => a.kind === 'question' ? `Claude is waiting · ${left(a)} left, then it decides by itself`
+    : `${a.agent === 'claude' ? 'Claude' : 'Hermes'} is waiting · ${left(a)} left, then it's a NO`;
+  // Same questions as before: only update the countdowns (redrawing would wipe a half-typed answer).
+  if (ids === askIds) { list.forEach(a => { const el = $(`#asks .ask[data-id="${a.id}"] .left`); if (el) el.textContent = leftLine(a); }); return; }
+  askIds = ids;
+  $('#asks').innerHTML = list.map(a => a.kind === 'secret'
+    ? `<div class="ask plate question" data-id="${esc(a.id)}">
+      <h3>&#x1F512; ${esc(a.title)}</h3><pre>${esc(a.detail)}</pre>
+      <div class="left">Type it in Centauri on the computer (the SECRET box in the Claude panel). ${leftLine(a)}</div>
+      <div class="btns"><button class="deny" data-q="skip">CANCEL</button></div></div>`
+    : a.kind === 'question'
+    ? `<div class="ask plate question" data-id="${esc(a.id)}">
+      <h3>❓ ${esc(a.title)}</h3><pre>${esc(a.detail)}</pre>
+      <div class="left">${leftLine(a)}</div>
+      ${a.options.length ? `<div class="btns">${a.options.map(o => `<button class="always" data-a="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
+      <div class="btns"><input class="qtext" placeholder="…or type your answer" maxlength="4000" style="flex:1;min-width:0;font-size:17px;padding:8px;background:#000;color:inherit;border:1px solid #446">
+      <button class="allow" data-q="send">SEND</button><button class="deny" data-q="skip">SKIP</button></div></div>`
+    : `<div class="ask plate" data-id="${esc(a.id)}">
+      <h3>${esc(a.title)}</h3><pre>${esc(a.detail)}</pre>
+      <div class="left">${leftLine(a)}</div>
+      <div class="btns"><button class="allow" data-c="allow">ALLOW</button>${a.always ? `<button class="always" data-c="always" title="${esc(a.always)}">ALWAYS</button>` : ''}<button class="deny" data-c="deny">DENY</button></div>
+      ${a.always ? `<div class="left" style="margin:8px 0 0">ALWAYS saves: ${esc(a.always)}</div>` : ''}</div>`).join('');
+}
+$('#asks').onclick = async e => {
+  const b = e.target.closest('button[data-c], button[data-a], button[data-q]');
+  if (!b) return;
+  const box = b.closest('.ask'), id = box.dataset.id;
+  let body = { id, choice: b.dataset.c };
+  if (b.dataset.a != null) body = { id, choice: 'answer', text: b.dataset.a };            // tapped one of Claude's choices
+  else if (b.dataset.q === 'skip') body = { id, choice: 'skip' };
+  else if (b.dataset.q === 'send') {
+    const t = $('.qtext', box).value.trim();
+    if (!t) return showOut('Type an answer first, or tap one of the choices.', true);
+    body = { id, choice: 'answer', text: t };
+  }
+  box.style.opacity = .4;
+  try { await api('/api/asks/answer', { body }); buzz(40); }
+  catch (err) { showOut(err.message, true); }
+  askIds = null; pollAsks();   // null (not '') so an empty list still counts as a change and the last box clears
+};
+setInterval(pollAsks, 3000);
+
+// ---------- recording (shared by the big circle and the list mic): tap to start, tap to stop ----------
+// Laptop on: the recording goes to the laptop, which turns it into words.
+// Laptop off: the phone's own speech-to-text (Google, same as the keyboard mic) does it instead.
+// No signal at all: the recording is kept on the phone (VoiceQ) and sent to the laptop when it's back.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, phoneRec = null, stopTimer = null, checking = false;
+async function toggleRec(ui) {
+  if (phoneRec) { phoneRec.stop(); return; }
+  if (rec && rec.state === 'recording') { rec.stop(); return; }
+  if (ui.isBusy() || checking) return;
+  if (!offline) {                                   // the link may have dropped since the last check
+    checking = true;
+    try { await reachable(); } finally { checking = false; }
+  }
+  if (offline && SR) return phoneSpeech(ui);
+  return recordAudio(ui, offline);
+}
+async function recordAudio(ui, keepOnPhone) {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { return ui.fail('The phone blocked the mic. Allow microphone for this page, then try again.'); }
+  const chunks = [], r = new MediaRecorder(stream);
+  rec = r;
+  r.ondataavailable = e => e.data.size && chunks.push(e.data);
+  r.onstop = async () => {
+    clearTimeout(stopTimer);
+    stream.getTracks().forEach(t => t.stop());
+    if (r.discard) return ui.reset();
+    ui.busy();
+    const blob = new Blob(chunks, { type: r.mimeType });
+    if (!keepOnPhone && await reachable()) {
+      try { const res = await api('/api/stt', { raw: blob, timeout: 120000 }); return ui.done((res.text || '').trim()); }
+      catch (e) { if (!e.offline) return ui.fail(e.message); }
+    }
+    // The laptop can't be reached: keep the recording on the phone.
+    try { await VoiceQ.add(blob, ui.target()); ui.kept(); }
+    catch { ui.fail('Couldn\'t save the recording on the phone. Try typing it instead.'); }
+  };
+  r.start();
+  buzz(60);
+  ui.live();
+  stopTimer = setTimeout(() => r.state === 'recording' && r.stop(), 60000);   // safety: 1 minute max
+}
+function phoneSpeech(ui) {
+  const r = new SR();
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
+  let final = '', interim = '', err = '';
+  r.onresult = e => {
+    interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t + ' '; else interim += t;
+    }
+  };
+  r.onerror = e => { err = e.error; };
+  r.onend = () => {
+    phoneRec = null;
+    clearTimeout(stopTimer);
+    if (r.discard) return ui.reset();
+    const heard = (final + interim).trim();
+    if (heard) return ui.done(heard);
+    if (err === 'network') {                       // no signal: record it and send it later
+      buzz([60, 60, 60]);
+      return recordAudio(ui, true);
+    }
+    if (err === 'not-allowed' || err === 'service-not-allowed') return ui.fail('The phone blocked the mic. Allow microphone for this page, then try again.');
+    ui.done('');
+  };
+  phoneRec = r;
+  try { r.start(); } catch { phoneRec = null; return recordAudio(ui, true); }
+  buzz(60);
+  ui.live();
+  stopTimer = setTimeout(() => phoneRec === r && r.stop(), 60000);
+}
+function cancelRec() {
+  if (phoneRec) { phoneRec.discard = true; phoneRec.stop(); }
+  if (rec && rec.state === 'recording') { rec.discard = true; rec.stop(); }
+}
+
+// ---------- home ----------
+const HINTS = {
+  auto: 'Auto: Hermes decides. A list item goes on the list, a note goes to the Inbox, a question gets answered.',
+  inbox: 'Inbox: saved to the bottom of Inbox.md, nothing else.',
+  ask: 'Hermes: a question for Hermes (on the laptop).',
+  claude: 'Claude: talk and plan only (TALK mode). Claude reads your notes but changes nothing. Building happens on the laptop.',
+};
+let mode = store.get('mode', 'auto');
+if (!HINTS[mode]) mode = 'auto';
+function setMode(m) {
+  mode = m; store.set('mode', m);
+  document.querySelectorAll('.modes button').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
+  $('#modeHint').textContent = HINTS[m];
+  $('#send').classList.toggle('claude', m === 'claude');
+  showChip();
+}
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('#speak').checked = store.get('speak', false);
+$('#speak').onchange = e => store.set('speak', e.target.checked);
+
+const mic = $('#mic'), state = $('#state'), text = $('#text');
+function setMic(kind, label, msg) {
+  mic.className = kind; mic.innerHTML = label;
+  state.className = kind === 'live' ? 'live' : ''; state.textContent = msg;
+}
+mic.onclick = () => toggleRec({
+  isBusy: () => mic.classList.contains('busy'),
+  live: () => setMic('live', 'LISTENING<br>TAP TO STOP', '● Recording. Tap the circle when you\'re done.'),
+  busy: () => setMic('busy', 'HEARING…', 'Turning your voice into words…'),
+  reset: () => setMic('', 'TAP TO<br>TALK', ''),
+  done: heard => {
+    if (!heard) return setMic('', 'TAP TO<br>TALK', 'I didn\'t catch anything. Try again.');
+    text.value = (text.value ? text.value + ' ' : '') + heard;
+    setMic('', 'TAP TO<br>TALK', 'Check it, then tap SEND.');
+  },
+  fail: msg => { setMic('', 'TAP TO<br>TALK', ''); showOut(msg, true); },
+  target: () => ({ to: 'front', mode: mode === 'claude' ? 'inbox' : mode }),
+  kept: () => {
+    setMic('', 'TAP TO<br>TALK', '');
+    showOut('Your recording is saved on the phone (no signal, or the laptop is off). When the laptop can be reached, it gets turned into words and '
+      + (mode === 'ask' ? 'sent to Hermes.' : mode === 'auto' ? 'sorted like any other note.' : 'saved to the Inbox.'), false, null, true);
+    buzz(40);
+  },
+});
+
+// Replies: text, with any ```code boxes``` shown as their own box with a COPY button (like the COPY BOX on the laptop).
+function renderReply(el, msg) {
+  el.innerHTML = '';
+  const parts = String(msg || '').split(/```[^\n`]*\n?([\s\S]*?)```/);
+  parts.forEach((p, i) => {
+    if (i % 2 === 0) { if (p.trim()) { const d = document.createElement('div'); d.className = 'msg'; d.textContent = p.trim(); el.appendChild(d); } return; }
+    const box = document.createElement('div'); box.className = 'code';
+    const pre = document.createElement('pre'); pre.textContent = p.replace(/\n$/, '');
+    const b = document.createElement('button'); b.textContent = 'COPY';
+    b.onclick = () => copyText(pre.textContent, b);
+    box.append(pre, b); el.appendChild(box);
+  });
+}
+async function copyText(t, btn) {
+  try { await navigator.clipboard.writeText(t); }
+  catch {                                                     // older phones: the old way
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch {} ta.remove();
+  }
+  btn.textContent = 'COPIED'; btn.classList.add('ok'); buzz(30);
+  setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('ok'); }, 1500);
+}
+
+let lastUndo = null;
+function showOut(msg, bad = false, undo = null, saved = false, who = '') {
+  $('#out').className = 'out show' + (bad ? ' bad' : saved ? ' saved' : '') + (who === 'claude' ? ' claude' : '');
+  renderReply($('#reply'), msg);
+  lastUndo = undo;
+  $('#undo').style.display = undo ? 'inline-block' : 'none';
+}
+
+async function saveSendForLater(t) {
+  // Inbox notes don't need Hermes: with the laptop off, Rylos writes them into the vault copy (Syncthing brings them home).
+  if (mode === 'inbox' && HAS_RYLOS) {
+    try {
+      await api('/api/capture', { body: { text: t } });
+      text.value = '';
+      showOut(`Saved to Inbox (through Rylos, the laptop is off): ${t}`);
+      buzz([40, 60, 40]);
+      return;
+    } catch {}
+  }
+  const id = Q.push({ op: 'front', text: t, mode });
+  text.value = '';
+  showOut(mode === 'ask'
+    ? 'The laptop is off, so your question is saved on the phone. Hermes will answer it when the laptop is back.'
+    : 'Saved on the phone. It\'ll be sorted and saved to your notes when the laptop is back.', false, { queued: id }, true);
+  buzz(40);
+}
+
+$('#send').onclick = async () => {
+  if (claudeRunning) return stopClaude();
+  const t = text.value.trim();
+  if (!t) return showOut('Say or type something first.', true);
+  if (mode === 'claude') return sendClaude(t);
+  if (offline) return saveSendForLater(t);
+  $('#send').disabled = true; $('#send').textContent = 'SENDING…';
+  showOut(mode === 'inbox' ? 'Saving…' : 'Working on it… (questions can take a minute)');
+  try {
+    const r = await api('/api/front-door', { body: { text: t, mode, previous: store.get('hermesId', null) }, timeout: 300000 });
+    if (r.id) store.set('hermesId', r.id);
+    showOut(r.reply, false, r.undo || null);
+    text.value = '';
+    buzz([40, 60, 40]);
+    if ($('#speak').checked) speak(r.reply);
+    if (r.kind === 'list') loadLists();
+  } catch (e) {
+    if (e.offline) saveSendForLater(t);
+    else showOut('Not sent: ' + e.message + '\n(Your words are still in the box.)', true);
+  }
+  finally { $('#send').disabled = false; $('#send').textContent = 'SEND'; }
+};
+
+// ---------- Claude (TALK mode only from the phone) ----------
+// Uses the same live line as the laptop's Claude panel: what Claude is doing shows under SEND while it works.
+let claudeRunning = false;
+function claudeUi(on) {
+  claudeRunning = on;
+  $('#send').classList.toggle('stop', on);
+  $('#send').textContent = on ? 'STOP' : 'SEND';
+  if (!on) $('#claudeLine').textContent = '';
+  lamps();
+}
+async function sendClaude(t) {
+  try { status = await apiGet('/api/status', 10000); } catch {}
+  if (noServer()) return showOut('Claude needs the laptop or Rylos, and neither can be reached. Your words are still in the box; send when one is back.', true);
+  // Laptop off: Rylos's own Claude answers (TALK only, reading the vault copy). It keeps its own conversation.
+  const rylos = offline && onRylos, base = rylos ? RYLOS : '', sessKey = rylos ? 'claudeSessionRylos' : 'claudeSession';
+  if (rylos && status && status.rylos && status.claudeReady === false) return showOut('Claude isn\'t logged in on Rylos yet, so it can\'t answer while the laptop is off. Ask Claude on the laptop to finish the Rylos Claude login.', true);
+  if (status && status.claudeBusy) return showOut(`Claude is busy with a job on ${rylos ? 'Rylos' : 'the laptop'}. Wait for it to finish (the CLAUDE lamp stops blinking), then send.`, true);
+  claudeUi(true);
+  claudeBase = base;
+  $('#claudeLine').textContent = rylos ? 'Sending to Claude on Rylos (the laptop is off)…' : 'Sending to Claude…';
+  showOut('Claude is thinking… (long questions can take a few minutes)', false, null, false, 'claude');
+  const project = store.get('project', null);
+  let res = null, err = null;
+  try {
+    const r = await fetch(base + '/api/claude-stream', { method: 'POST', headers: { 'X-Centauri': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: t, mode: 'talk', session: store.get(sessKey, null), project: project && project.name }) });
+    if (!r.ok || !r.body) throw new Error(`${rylos ? 'Rylos' : 'Laptop'} said no (${r.status})`);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        let j; try { j = JSON.parse(line); } catch { continue; }
+        if (j.status && j.status.text) $('#claudeLine').textContent = j.status.text;
+        if (j.done) res = j;
+        if (j.error) err = j.error;
+      }
+    }
+  } catch (e) { err = err || e.message; }
+  claudeUi(false);
+  if (res) {
+    if (res.session) store.set(res.rylos ? 'claudeSessionRylos' : 'claudeSession', res.session);
+    text.value = '';
+    showOut((res.rylos ? '(Claude on Rylos · the laptop is off, so talk only)\n\n' : '') + res.text, false, null, false, 'claude');
+    buzz([40, 60, 40]);
+    if ($('#speak').checked) speak(res.text.replace(/```[\s\S]*?```/g, ' '));
+  } else showOut('Claude didn\'t answer: ' + (err || 'the line dropped') + '\n(Your words are still in the box.)', true);
+}
+let claudeBase = '';                                      // where the running Claude job is: '' = laptop, RYLOS = Rylos
+async function stopClaude() {
+  try { const r = await call(claudeBase, '/api/claude/stop'); $('#claudeLine').textContent = r.message; } catch (e) { showOut(e.offline ? 'STOP didn\'t get through. Try again.' : e.message, true); }
+}
+
+// The project Claude talks about (picked on the PROJECTS screen).
+function showChip() {
+  const p = store.get('project', null);
+  $('#chip').classList.toggle('show', !!p && mode === 'claude');
+  if (p) $('#chip span').textContent = 'About: ' + p.title;
+}
+$('#chipX').onclick = () => { store.set('project', null); showChip(); };
+
+$('#undo').onclick = async () => {
+  if (!lastUndo) return;
+  if (lastUndo.queued) { Q.drop(lastUndo.queued); return showOut('Undone (it was never sent).'); }
+  try { await api('/api/front-door/undo', { body: lastUndo }); showOut('Undone.'); loadLists(); }
+  catch (e) { showOut('Undo failed: ' + e.message, true); }
+};
+$('#clear').onclick = () => { text.value = ''; $('#out').className = 'out'; };
+
+async function speak(msg) {
+  if (status && status.silenced) return;              // SILENCE is on
+  if (offline) return phoneSay(msg);                  // laptop off: the phone's own voice
+  try { const r = await api('/api/tts', { body: { text: msg }, timeout: 60000 }); if (r.url) new Audio(r.url).play().catch(() => {}); } catch { phoneSay(msg); }
+}
+function phoneSay(msg) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(String(msg || '').slice(0, 1500)));
+  } catch {}
+}
+
+// ---------- switching screens ----------
+function show(id) {
+  ['home', 'listView', 'projView', 'snapView', 'calView', 'jobsView'].forEach(s => { $('#' + s).hidden = s !== id; });
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.back').forEach(b => b.onclick = () => {
+  cancelRec();
+  show('home');
+  cur = null;
+  loadLists();
+});
+
+// ---------- list buttons ----------
+function renderLists(lists, fromPhone) {
+  $('#lists').innerHTML = lists.map(l => {
+    // Offline, count from the phone's own copy of the list (it includes items added offline).
+    const copy = fromPhone && store.get('list:' + l.name, null);
+    const open = copy ? copy.items.filter(i => !i.done).length : l.open;
+    return `<button data-list="${esc(l.name)}">${esc(l.name)}<span class="n">${open ? open + ' to get' : 'empty'}</span></button>`;
+  }).join('') + '<button class="new" id="newList">+ NEW LIST</button>';
+}
+async function loadLists() {
+  try {
+    const lists = await api('/api/lists');
+    store.set('lists', lists);
+    renderLists(lists, false);
+    if (Q.all().length) flush();
+  } catch (e) {
+    const saved = store.get('lists', null);
+    if (saved) renderLists(saved, true);
+    else $('#lists').innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(e.message)}</div>`;
+  }
+}
+$('#lists').onclick = async e => {
+  if (e.target.closest('#newList')) {
+    if (noServer()) return showOut('Making a new list needs the laptop or Rylos. Try again when one is on.', true);
+    const name = (prompt('Name for the new list?') || '').trim();
+    if (!name) return;
+    try { const r = await api('/api/list/new', { body: { name } }); await loadLists(); openList(r.name); }
+    catch (err) { showOut(err.message, true); }
+    return;
+  }
+  const b = e.target.closest('[data-list]');
+  if (b) openList(b.dataset.list);
+};
+
+// ---------- one list ----------
+let cur = null, lvUndo = null;
+const lvState = $('#lvState'), lvMic = $('#lvMic');
+function lvMsg(msg, live = false) { lvState.textContent = msg; lvState.className = 'hint' + (live ? ' live' : ''); }
+function lvOut(msg, bad = false, undo = null, saved = false) {
+  $('#lvOut').className = 'out show' + (bad ? ' bad' : saved ? ' saved' : '');
+  $('#lvReply').textContent = msg;
+  lvUndo = undo;
+  $('#lvUndo').style.display = undo ? 'inline-block' : 'none';
+}
+
+function renderList(l) {
+  cur = { name: l.name, items: l.items };
+  store.set('list:' + l.name, cur);                       // the phone's own copy, for offline
+  $('#lvName').textContent = l.name.toUpperCase();
+  $('#lvItems').innerHTML = l.items.length
+    ? l.items.map((it, i) => `<li class="${it.done ? 'done' : ''}"><label>
+        <input type="checkbox" data-i="${i}" ${it.done ? 'checked' : ''}><span>${esc(it.text)}</span></label></li>`).join('')
+    : '<li class="empty">Nothing on this list yet.</li>';
+  const n = l.items.filter(i => i.done).length;
+  $('#lvClearChecked').disabled = !n;
+  $('#lvClearChecked').textContent = n ? `DELETE CHECKED (${n})` : 'DELETE CHECKED';
+}
+
+async function refreshList() {
+  if (!cur) return;
+  const name = cur.name;
+  try {
+    const l = await api('/api/list', { body: { name } });
+    if (cur && cur.name === name) renderList(l);
+  } catch (e) {
+    const copy = store.get('list:' + name, null);
+    if (cur && cur.name === name) renderList(copy || { name, items: [] });
+    if (!e.offline) lvOut(e.message, true);
+  }
+}
+
+async function openList(name) {
+  show('listView');
+  cur = { name, items: [] };
+  const copy = store.get('list:' + name, null);
+  if (copy) renderList(copy);                              // show the phone's copy right away
+  else { $('#lvName').textContent = name.toUpperCase(); $('#lvItems').innerHTML = '<li class="empty">Loading…</li>'; }
+  $('#lvOut').className = 'out';
+  lvMsg('Type or tap 🎤. Commas or "and" add several at once.');
+  if (!Q.all().length) refreshList();                      // with changes still waiting, keep the phone's copy until they're sent
+  else flush();
+}
+
+function addOffline(what) {
+  const items = splitItems(what);
+  if (!items.length) return;
+  const id = Q.push({ op: 'add', name: cur.name, text: what });
+  renderList({ name: cur.name, items: [...cur.items, ...items.map(t => ({ text: t, done: false }))] });
+  $('#lvText').value = '';
+  lvOut(`Saved on the phone: ${items.join(', ')}. They'll go to the laptop when it's back.`, false, { queued: id, items }, true);
+  buzz(40);
+}
+async function addItems(what) {
+  if (!cur || !what.trim()) return;
+  if (noServer()) return addOffline(what);
+  try {
+    const r = await api('/api/list/add', { body: { name: cur.name, text: what } });
+    renderList(r);
+    $('#lvText').value = '';
+    lvOut(`Added: ${r.added.join(', ')}`, false, { file: 'list', name: r.name, lines: r.added.map(i => `- [ ] ${i}`) });
+    buzz(40);
+  } catch (e) {
+    if (e.offline) addOffline(what);
+    else lvOut('Not added: ' + e.message, true);
+  }
+}
+$('#lvAdd').onclick = () => addItems($('#lvText').value);
+$('#lvText').addEventListener('keydown', e => { if (e.key === 'Enter') addItems($('#lvText').value); });
+
+lvMic.onclick = () => toggleRec({
+  isBusy: () => lvMic.classList.contains('busy'),
+  live: () => { lvMic.className = 'live'; lvMic.textContent = '■ STOP'; lvMsg('● Listening… tap STOP when done.', true); },
+  busy: () => { lvMic.className = 'busy'; lvMic.textContent = '…'; lvMsg('Hearing…'); },
+  reset: () => { lvMic.className = ''; lvMic.innerHTML = '&#x1F3A4;'; lvMsg(''); },
+  done: heard => {
+    lvMic.className = ''; lvMic.innerHTML = '&#x1F3A4;';
+    if (!heard) return lvMsg('Didn\'t catch that. Try again.');
+    lvMsg('');
+    addItems(heard);          // straight onto this list (Undo if it misheard)
+  },
+  fail: msg => { lvMic.className = ''; lvMic.innerHTML = '&#x1F3A4;'; lvOut(msg, true); },
+  target: () => ({ to: 'list', name: cur ? cur.name : 'To-Do' }),
+  kept: () => {
+    lvMic.className = ''; lvMic.innerHTML = '&#x1F3A4;'; lvMsg('');
+    lvOut('Your recording is saved on the phone (no signal, or the laptop is off). It goes onto this list when the laptop can be reached.', false, null, true);
+    buzz(40);
+  },
+});
+
+$('#lvItems').onchange = async e => {
+  const box = e.target.closest('input[data-i]');
+  if (!box || !cur) return;
+  const i = +box.dataset.i, it = cur.items[i], done = box.checked;
+  const offlineCheck = () => {
+    Q.push({ op: 'check', name: cur.name, text: it.text, done });
+    renderList({ name: cur.name, items: cur.items.map((x, k) => k === i ? { ...x, done } : x) });
+  };
+  if (noServer()) return offlineCheck();
+  box.closest('li').classList.toggle('done', done);       // feels instant; the laptop confirms
+  try { renderList(await api('/api/list/check', { body: { name: cur.name, index: i, text: it.text, done } })); }
+  catch (err) { if (err.offline) offlineCheck(); else { lvOut(err.message, true); refreshList(); } }
+};
+
+$('#lvClearChecked').onclick = async () => {
+  if (!cur) return;
+  const n = cur.items.filter(i => i.done).length;
+  if (!n || !confirm(`Delete ${n} checked item${n > 1 ? 's' : ''} from ${cur.name}?`)) return;
+  const offlineClear = () => {
+    Q.push({ op: 'clear', name: cur.name });
+    renderList({ name: cur.name, items: cur.items.filter(x => !x.done) });
+    lvOut(`Deleted ${plural(n, 'checked item')} on the phone. The laptop's copy updates when it's back.`, false, null, true);
+  };
+  if (noServer()) return offlineClear();
+  try { const r = await api('/api/list/clear', { body: { name: cur.name } }); renderList(r); lvOut(`Deleted ${plural(r.removed, 'checked item')}.`); }
+  catch (e) { if (e.offline) offlineClear(); else lvOut(e.message, true); }
+};
+
+$('#lvUndo').onclick = async () => {
+  if (!lvUndo || !cur) return;
+  if (lvUndo.queued) {
+    // Not sent yet: just take it back off the phone.
+    Q.drop(lvUndo.queued);
+    const drop = [...lvUndo.items], items = [...cur.items];
+    for (let k = items.length - 1; k >= 0 && drop.length; k--) {
+      const d = drop.lastIndexOf(items[k].text);
+      if (d >= 0 && !items[k].done) { items.splice(k, 1); drop.splice(d, 1); }
+    }
+    renderList({ name: cur.name, items });
+    return lvOut('Undone.');
+  }
+  try { await api('/api/front-door/undo', { body: lvUndo }); lvOut('Undone.'); refreshList(); }
+  catch (e) { lvOut('Undo failed: ' + e.message, true); }
+};
+
+// ---------- projects ----------
+function renderProjects(list) {
+  const picked = store.get('project', null);
+  $('#projList').innerHTML = list.length ? list.map(p => {
+    const st = (p.status || '').toLowerCase();
+    const cls = p.local ? 'local' : st === 'stuck' ? 'stuck' : st === 'idea' ? 'idea' : '';
+    return `<div class="card plate${picked && picked.name === p.name ? ' picked' : ''}" style="margin-bottom:10px">
+      <h3>${esc(p.title)} <span class="st ${cls}">${esc(p.local ? 'LOCAL ONLY' : p.status || '?')}</span></h3>
+      ${p.steps && p.steps[0] ? `<p>Next: ${esc(p.steps[0])}</p>` : ''}
+      ${p.local ? '<p>Private: only Hermes with PRIVATE on (on the laptop).</p>'
+        : `<button data-pick="${esc(p.name)}" data-title="${esc(p.title)}">TALK TO CLAUDE ABOUT THIS</button>`}</div>`;
+  }).join('') : '<div class="empty">No project notes found.</div>';
+}
+// ---------- CALENDAR ----------
+(() => {
+  const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const t12 = hm => { if (!hm) return 'all day'; let [h, m] = hm.split(':').map(Number); const ap = h < 12 ? 'am' : 'pm'; h = h % 12 || 12; return `${h}:${pad(m)}${ap}`; };
+  const cMsg = (t, bad) => { $('#cMsg').textContent = t; $('#cMsg').style.color = bad ? 'var(--red)' : ''; };
+  let shown = new Date(); shown = new Date(shown.getFullYear(), shown.getMonth(), 1);
+  let byDay = {}, picked = ymd(new Date()), today = picked;
+  async function load() {
+    const start = new Date(shown.getFullYear(), shown.getMonth(), 1 - shown.getDay());
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 41);
+    $('#cMonth').textContent = `${MONTHS[shown.getMonth()]} ${shown.getFullYear()}`;
+    try {
+      const r = await apiGet(`/api/calendar?from=${ymd(start)}&to=${ymd(end)}`, 15000);
+      byDay = {}; for (const e of r.events) (byDay[e.date] ||= []).push(e);
+      today = r.today; $('#cCcName').textContent = r.google.name || 'Shared calendar';
+      store.set('cal:' + ymd(shown), byDay);
+      if (r.google.error) cMsg(r.google.error, true);
+    } catch (e) { byDay = store.get('cal:' + ymd(shown), {}); cMsg(e.offline ? 'Laptop and Rylos not reachable: showing the last copy on the phone.' : e.message, true); }
+    let h = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), k = ymd(d), evs = byDay[k] || [];
+      h += `<button class="cal-cell${d.getMonth() !== shown.getMonth() ? ' out' : ''}${k === today ? ' today' : ''}${k === picked ? ' picked' : ''}${k < today ? ' past' : ''}" data-day="${k}">${d.getDate()}`
+        + `<span class="cal-marks">${evs.slice(0, 4).map(e => `<i class="${e.src}"></i>`).join('')}</span></button>`;
+    }
+    $('#cGrid').innerHTML = h;
+    day(picked);
+  }
+  function day(k) {
+    picked = k;
+    document.querySelectorAll('#cGrid .cal-cell').forEach(c => c.classList.toggle('picked', c.dataset.day === k));
+    const [y, m, d] = k.split('-').map(Number);
+    $('#cDayTitle').textContent = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase();
+    const evs = byDay[k] || [];
+    $('#cItems').innerHTML = evs.length ? evs.map(e => `<li class="${e.src}"><b>${t12(e.time)}</b><span>${esc(e.title)}${e.repeats ? ' <small style="color:var(--dim)">(repeats)</small>' : ''}</span>`
+      + (e.src === 'me' ? `<button data-del="${esc(e.line)}">&#x2715;</button>` : '') + '</li>').join('') : '<li class="empty">Nothing on this day.</li>';
+  }
+  $('#cGrid').onclick = e => { const c = e.target.closest('.cal-cell'); if (c) day(c.dataset.day); };
+  $('#cItems').onclick = async e => {
+    const b = e.target.closest('[data-del]');
+    if (!b || !confirm('Remove this item from your calendar?')) return;
+    try { await api('/api/calendar/delete', { body: { line: b.dataset.del } }); cMsg('Removed.'); load(); } catch (err) { cMsg(err.message, true); }
+  };
+  $('#cPrev').onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); load(); };
+  $('#cNext').onclick = () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); load(); };
+  $('#cAdd').onclick = async () => {
+    try {
+      const r = await api('/api/calendar/add', { body: { date: picked, time: $('#cTime').value.trim(), title: $('#cTitle').value.trim(), every: $('#cEvery').value } });
+      $('#cTitle').value = ''; $('#cTime').value = ''; $('#cEvery').value = '';
+      cMsg('Added: ' + r.line.replace(/^- /, '')); buzz(40); load();
+    } catch (e) { cMsg(e.offline ? 'Adding needs the laptop or Rylos. Try again when one is on.' : e.message, true); }
+  };
+  $('#goCal').onclick = () => { show('calView'); load(); };
+  if (location.hash === '#calendar') setTimeout(() => $('#goCal').click(), 0);
+
+  // One-hour alerts: buzz hard, show the bar on top; also speak it when the laptop's Centauri isn't open (it speaks there).
+  const seen = new Set(store.get('calSeen', []));
+  async function poll() {
+    if (document.hidden) return;
+    let r; try { r = await apiGet('/api/calendar/alerts?who=phone', 8000); } catch { return; }
+    for (const a of r.alerts) {
+      if (seen.has(a.id)) continue;
+      seen.add(a.id); store.set('calSeen', [...seen].slice(-50));
+      $('#cAlertText').textContent = a.text; $('#cAlert').hidden = false; window.scrollTo(0, 0);
+      buzz([500, 200, 500, 200, 800]);
+      if (!r.laptopOpen) speak('Reminder. ' + a.text);
+    }
+  }
+  $('#cAlertOk').onclick = () => { $('#cAlert').hidden = true; };
+  poll(); setInterval(poll, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+})();
+// ---------- JOBS: what's running on the laptop (and Rylos), and a buzz when a long job finishes ----------
+(() => {
+  const NAMES = { claude: 'CLAUDE', hermes: 'HERMES', comfy: 'COMFYUI' };
+  const LONG_MS = 2 * 60 * 1000;                                // only jobs this long or longer buzz the phone
+  const dur = ms => { const m = Math.round(ms / 60000); return m < 1 ? `${Math.max(1, Math.round(ms / 1000))} s` : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+  const clock = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  let seen = store.get('jobsSeen', null), last = null;
+  // Both machines when both answer (a Claude job may still be running on Rylos when the laptop comes back).
+  async function fetchJobs() {
+    const tries = [];
+    if (!ON_RYLOS_PAGE && !offline) tries.push(call('', '/api/jobs', { get: true, timeout: 8000 }));
+    if (HAS_RYLOS && (onRylos || rylosOk)) tries.push(call(RYLOS, '/api/jobs', { get: true, timeout: 8000 }));
+    const parts = (await Promise.allSettled(tries)).filter(r => r.status === 'fulfilled').map(r => r.value);
+    if (!parts.length) return null;
+    return { now: parts.flatMap(p => p.now || []), done: parts.flatMap(p => p.done || []).sort((a, b) => b.end - a.end).slice(0, 12) };
+  }
+  function render(j) {
+    if (!j) { $('#jobsNow').innerHTML = `<div class="empty">${offline ? 'The laptop is off' + (HAS_RYLOS ? ' and Rylos isn\'t answering' : '') + '.' : 'Couldn\'t get the jobs list.'}</div>`; $('#jobsDone').innerHTML = ''; return; }
+    $('#jobsNow').innerHTML = j.now.length ? j.now.map(x => `<div class="job plate ${esc(x.who)}"><div class="who">${NAMES[x.who] || esc(x.who)}`
+      + `<small>${x.where === 'rylos' ? 'ON RYLOS · ' : ''}${dur(x.ms)} so far</small></div>`
+      + (x.what ? `<div class="what">${esc(x.what)}</div>` : '') + (x.doing ? `<div class="doing">${esc(x.doing)}</div>` : '')
+      + (x.who === 'comfy' ? '' : `<button data-stop="${esc(x.who)}" data-where="${esc(x.where)}">&#x25A0; STOP ${NAMES[x.who] || ''}</button>`) + '</div>').join('')
+      : `<div class="empty">Nothing running${offline ? (onRylos ? ' on Rylos (the laptop is off)' : '') : ''}.</div>`;
+    $('#jobsDone').innerHTML = j.done.length ? j.done.map(x => `<li class="${esc(x.who)}${x.outcome !== 'done' ? ' bad' : ''}"><b>${NAMES[x.who] || esc(x.who)}</b>`
+      + `<span>${esc(x.what || '')}</span><em>${x.outcome !== 'done' ? esc(x.outcome) + ' · ' : ''}${dur(x.ms)} · ${clock(x.end)}</em></li>`).join('')
+      : '<li class="empty">Nothing finished lately.</li>';
+  }
+  // A job of 2+ minutes that ended since the last look: buzz + the green bar on top.
+  function checkFinished(j) {
+    const newest = j.done.reduce((m, x) => Math.max(m, x.end), 0);
+    if (seen == null) { seen = newest || Date.now(); store.set('jobsSeen', seen); return; }   // first time: don't buzz for old jobs
+    const fresh = j.done.filter(x => x.end > seen);
+    if (!fresh.length) return;
+    seen = Math.max(seen, newest); store.set('jobsSeen', seen);
+    const long = fresh.filter(x => x.ms >= LONG_MS);
+    if (!long.length) return;
+    const x = long[0];
+    $('#jAlertText').textContent = `${NAMES[x.who] || x.who} ${x.outcome === 'done' ? 'FINISHED' : x.outcome.toUpperCase()}: ${x.what || 'a job'} (${dur(x.ms)})`
+      + (long.length > 1 ? ` · +${long.length - 1} more` : '');
+    $('#jAlert').hidden = false;
+    buzz([250, 120, 250]);
+  }
+  let polling = false;
+  async function poll() {
+    if (document.hidden || polling) return;
+    polling = true;
+    try {
+      const j = await fetchJobs();
+      if (j) { last = j; checkFinished(j); }
+      if (!$('#jobsView').hidden) render(j);
+    } finally { polling = false; }
+  }
+  $('#jobsNow').onclick = async e => {
+    const b = e.target.closest('[data-stop]');
+    if (!b || !confirm(`Stop ${NAMES[b.dataset.stop] || 'this'}'s job?`)) return;
+    try {
+      const r = await call(b.dataset.where === 'rylos' ? RYLOS : '', b.dataset.stop === 'hermes' ? '/api/hermes/stop' : '/api/claude/stop');
+      $('#jobsMsg').textContent = r.message; buzz(40);
+    } catch (err) { $('#jobsMsg').textContent = err.offline ? 'STOP didn\'t get through. Try again.' : err.message; }
+    setTimeout(poll, 1500);
+  };
+  $('#jAlertOk').onclick = () => { $('#jAlert').hidden = true; };
+  $('#jAlertText').onclick = () => { $('#jAlert').hidden = true; $('#goJobs').click(); };
+  $('#goJobs').onclick = () => { show('jobsView'); $('#jobsMsg').textContent = ''; if (last) render(last); poll(); };
+  let tick = 0;
+  setInterval(() => { tick++; if (!$('#jobsView').hidden || tick % 3 === 0) poll(); }, 5000);   // 5 s on the JOBS screen, 15 s elsewhere
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  setTimeout(poll, 1500);
+  if (location.hash === '#jobs') setTimeout(() => $('#goJobs').click(), 0);
+})();
+$('#goProjects').onclick = async () => {
+  show('projView');
+  const saved = store.get('projects', null);
+  if (saved) renderProjects(saved);
+  try { const list = await apiGet('/api/projects', 10000); store.set('projects', list); renderProjects(list); }
+  catch (e) { if (!saved) $('#projList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+};
+$('#projList').onclick = e => {
+  const b = e.target.closest('button[data-pick]');
+  if (!b) return;
+  store.set('project', { name: b.dataset.pick, title: b.dataset.title });
+  setMode('claude');
+  show('home');
+  text.focus();
+};
+
+// ---------- SEND SNAP / SEND PHOTO: any photo for Claude (saved to Snaps/ in the vault) ----------
+let phSent = [];                                          // vault paths of the photos sent this round
+function phReset() {
+  phSent = []; $('#phThumbs').innerHTML = ''; $('#phNote').value = '';
+  $('#phAskBox').hidden = true; $('#phState').textContent = '';
+}
+function phOpen(which) {
+  show('snapView');
+  if (!phSent.length) phReset();
+  if (noServer()) { $('#phState').textContent = 'Sending photos needs the laptop or Rylos (they are saved in the vault).'; return; }
+  $(which).click();                                        // straight to the camera / gallery
+}
+$('#goPhoto').onclick = () => phOpen('#phPickFile');
+$('#phCam').onclick = () => phOpen('#phCamFile');
+$('#phPick').onclick = () => phOpen('#phPickFile');
+async function phSend(e) {
+  const files = [...(e.target.files || [])];
+  e.target.value = '';
+  if (!files.length) return;
+  $('#phCam').disabled = $('#phPick').disabled = true;
+  let done = 0, failed = '';
+  for (const f of files) {
+    $('#phState').textContent = `Sending ${files.length > 1 ? `photo ${done + 1} of ${files.length}` : 'the photo'} to the laptop…`;
+    try {
+      const jpg = await toJpeg(f);
+      const r = await api('/api/photo', { raw: jpg, timeout: 60000 });
+      phSent.push(r.rel); done++;
+      $('#phThumbs').insertAdjacentHTML('beforeend', `<img alt="" src="${URL.createObjectURL(jpg)}">`);
+    } catch (err) { failed = err.message; }
+  }
+  $('#phCam').disabled = $('#phPick').disabled = false;
+  $('#phState').textContent = (done ? `Sent ${plural(done, 'photo')} (${plural(phSent.length, 'photo')} ready for Claude). Add more, or tell Claude what to do.` : '')
+    + (failed ? ` Not sent: ${failed}` : '');
+  $('#phAskBox').hidden = !phSent.length;
+  if (done) buzz([40, 60, 40]);
+}
+// SEND TO OBSIDIAN: photos + note go straight to Inbox.md (no Claude, costs nothing)
+$('#phObs').onclick = async () => {
+  if (!phSent.length) return;
+  const note = $('#phNote').value.trim();
+  const pics = phSent.map(p => `![[${p}]]`).join(' ');
+  $('#phObs').disabled = true;
+  try {
+    await api('/api/capture', { body: { text: (note ? note + ' ' : 'Photo from phone: ') + pics } });
+    phReset();
+    $('#phState').textContent = 'Saved to the Inbox in Obsidian.';
+    buzz([40, 60, 40]);
+  } catch (err) { $('#phState').textContent = 'Not saved: ' + err.message; }
+  finally { $('#phObs').disabled = false; }
+};
+$('#phCamFile').onchange = phSend;
+$('#phPickFile').onchange = phSend;
+$('#phAsk').onclick = () => {
+  if (!phSent.length) return;
+  const list = phSent.map(p => '`' + p + '`').join(', ');
+  const note = $('#phNote').value.trim();
+  text.value = `I sent you ${phSent.length > 1 ? `${phSent.length} photos` : 'a photo'} from my phone (in the vault): ${list}. Look at ${phSent.length > 1 ? 'them' : 'it'}.`
+    + (note ? ' ' + note : ' Tell me what you see and what it\'s about.');
+  phReset();
+  setMode('claude');
+  show('home');
+  sendClaude(text.value.trim());
+};
+
+setMode(mode);
+updateNet();
+loadLists();
+flush();
+pollStatus();
+pollAsks();
+</script>
+</body>
+</html>

@@ -1,0 +1,478 @@
+/* NOSTROMO livery, round 1: the SYSTEMS panel only (2026-12-04).
+   A heavily used 1979 ship console: olive paint, black crinkle bays, backlit engraved plates,
+   chunky lit rockers, metal gauges with glowing CRT faces, a keypad, RESTART under a safety cover.
+   Rules: everything sits inside ONE scope (body.skin-nostromo + the SYSTEMS panel), so CLASSIC and
+   the other panels are never touched. skin.js adds the icon / gauge layers and the sounds.
+   Colors: cream = plain backlight (labels, keys). Green = on/OK, amber = attention, red = danger.
+   (A worn, industrial ship-console look. Made fresh for this project.) */
+
+body.skin-nostromo .livery-pick select { color: var(--amber); }
+
+@keyframes nst-strike { 0% { opacity: 0; } 12% { opacity: 1; } 20% { opacity: .15; } 34% { opacity: .9; } 42% { opacity: .3; } 55%, 100% { opacity: 1; } }
+@keyframes nst-tired { 0%, 91%, 94%, 97%, 100% { opacity: 1; } 92% { opacity: .45; } 95% { opacity: .7; } }
+@keyframes nst-blink { 50% { opacity: .25; } }
+@keyframes nst-crt { 0%, 100% { opacity: 1; } 3% { opacity: .82; } 6% { opacity: 1; } 47% { opacity: .93; } 49% { opacity: 1; } 78% { opacity: .88; } 80% { opacity: 1; } }
+@keyframes nst-roll { from { transform: translateY(-120%); } to { transform: translateY(420%); } }
+@keyframes nst-jitter { 0%, 100% { transform: rotate(0); } 7% { transform: rotate(1deg); } 9% { transform: rotate(-.6deg); } 12% { transform: rotate(0); } 52% { transform: rotate(-.8deg); } 55% { transform: rotate(.4deg); } 58% { transform: rotate(0); } 81% { transform: rotate(1.2deg); } 84% { transform: rotate(0); } }
+@keyframes nst-alarm { 50% { filter: brightness(1.7); } }
+@keyframes nst-armed { 50% { filter: brightness(1.55) saturate(1.2); } }
+@keyframes nst-cursor { 50% { opacity: 0; } }
+
+/* ================= ROUND 2: the rest of the console (top bar + every other panel) =================
+   Same materials as SYSTEMS, lighter on wear so chats, pictures and the calendar stay easy to read.
+   ":not(#nst)" only makes these rules win over style.css; the SYSTEMS rules further down still win over these. */
+body.skin-nostromo:not(#nst) {
+  --nst-cream: #f6e9c6;
+  --nst-backlight: 0 0 3px rgba(255, 214, 150, .8), 0 0 9px rgba(255, 170, 80, .4), 0 -1px 0 rgba(0, 0, 0, .9);
+  --nst-screw: radial-gradient(circle at 40% 35%, #d2d5cc 0, #74786f 42%, #23251f 68%, transparent 72%);
+  --nst-lit: 98, 245, 154;
+  --nst-key: linear-gradient(rgba(255, 255, 255, .10), rgba(0, 0, 0, .30)), url(tex/key-bakelite.jpg) center / 100% 100%;
+
+  & #claudePanel, & #lightsPanel { --nst-lit: 255, 176, 0; }
+
+  /* ---------- top bar: one long metal strip ---------- */
+  & .topbar {
+    background: linear-gradient(rgba(10, 12, 8, .50), rgba(5, 6, 4, .74)), url(tex/panel-small.jpg) center 32% / cover #1b1e19;
+    border-bottom: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 -3px 8px rgba(0, 0, 0, .7), 0 3px 9px rgba(0, 0, 0, .65);
+  }
+  & .topbar h1 { color: var(--nst-cream); text-shadow: var(--nst-backlight); }
+  & .light {
+    background: linear-gradient(rgba(24, 26, 20, .64), rgba(13, 14, 11, .82)), url(tex/plate-brushed.jpg) center / 260px auto;
+    border: 1px solid #050604; border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -1px 0 rgba(0, 0, 0, .6), 0 2px 3px rgba(0, 0, 0, .6);
+  }
+  & .meter { background: #050605; border: 1px solid #000; border-radius: 2px; box-shadow: inset 0 1px 5px #000, 0 1px 0 rgba(255, 255, 255, .16); }
+
+  /* ---------- every panel: olive paint, rivets, a little rust ---------- */
+  & .panel {
+    border-color: #0b0c09;
+    background: linear-gradient(rgba(12, 14, 9, .46), rgba(8, 9, 6, .66)), url(tex/grime-rust.jpg) center top / 100% 100%, url(tex/panel-main.jpg) center / cover #23261f;
+    background-blend-mode: normal, multiply, normal;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 0 46px rgba(0, 0, 0, .72);
+  }
+  & .panel:nth-of-type(even) { background-position: center, right bottom, 30% 70%; }
+  & .panel.wide-panel { background-image: linear-gradient(rgba(12, 14, 9, .66), rgba(8, 9, 6, .80)), url(tex/grime-rust.jpg), url(tex/panel-main.jpg); background-size: auto, 100% 100%, 100% auto; }
+  & .panel::before {
+    inset: 0; left: 0; top: 0; width: auto; height: auto; box-shadow: none; animation: none; pointer-events: none;
+    background:
+      var(--nst-screw) 5px 5px / 8px 8px no-repeat, var(--nst-screw) calc(100% - 5px) 5px / 8px 8px no-repeat,
+      var(--nst-screw) 5px calc(100% - 5px) / 8px 8px no-repeat, var(--nst-screw) calc(100% - 5px) calc(100% - 5px) / 8px 8px no-repeat;
+  }
+  /* name plates with the backlight coming through the letters */
+  & .panel-head h2 {
+    -webkit-mask-image: none; mask-image: none;
+    padding: 4px 15px 3px 16px; font-size: 16px; letter-spacing: 4px; font-family: var(--head); font-weight: 700;
+    background:
+      var(--nst-screw) 4px 50% / 6px 6px no-repeat, var(--nst-screw) calc(100% - 4px) 50% / 6px 6px no-repeat,
+      linear-gradient(rgba(24, 26, 20, .64), rgba(13, 14, 11, .82)), url(tex/plate-brushed.jpg) center / 260px auto;
+    border: 1px solid #050604; border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .6), 0 2px 3px rgba(0, 0, 0, .65);
+    color: var(--nst-cream); text-shadow: var(--nst-backlight);
+  }
+  & .plate {
+    color: #1a1c16; text-shadow: 0 1px 0 rgba(255, 255, 255, .45); border: 1px solid #0c0d0a;
+    background: linear-gradient(rgba(255, 255, 255, .05), rgba(0, 0, 0, .28)), url(tex/plate-brushed.jpg) center / 200px auto;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+
+  /* ---------- keys: the small buttons ---------- */
+  & .mini:not(.flip):not(.handover):not(.pause):not(.lt-chill) {
+    background: var(--nst-key); border: 1px solid #000; border-radius: 3px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -2px 0 rgba(0, 0, 0, .45), 0 2px 0 #050505, 0 3px 4px rgba(0, 0, 0, .6);
+    color: var(--nst-cream); text-shadow: 0 0 3px rgba(255, 200, 120, .6);
+    transition: transform .05s, box-shadow .05s, filter .15s;
+  }
+  & .mini:not(.flip):not(.handover):not(.pause):not(.lt-chill):hover { filter: brightness(1.3); }
+  & .mini:not(.flip):not(.handover):not(.pause):not(.lt-chill):active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(0, 0, 0, .45), 0 0 0 #050505, 0 1px 2px rgba(0, 0, 0, .6); }
+  & .mini.danger:not(.flip):not(.handover):not(.pause):not(.lt-chill) { color: #ff9a8a; text-shadow: 0 0 3px rgba(255, 60, 40, .7); }
+  /* a key that is ON lights up (green; amber in the CLAUDE and LIGHTS panels) */
+  & .mini:is(.on, .active):not(.flip):not(.handover):not(.pause) {
+    background: radial-gradient(ellipse at 50% 45%, rgba(var(--nst-lit), .62), rgba(var(--nst-lit), .20) 75%), var(--nst-key);
+    color: #fbfff6; text-shadow: 0 0 4px rgba(var(--nst-lit), 1), 0 0 9px rgba(var(--nst-lit), .7); opacity: 1;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -2px 0 rgba(0, 0, 0, .35), 0 2px 0 #050505, 0 0 10px rgba(var(--nst-lit), .45);
+  }
+  & .mini.on b, & .mini.on .vbadge { color: inherit; }
+  /* lever switches sit on black crinkle */
+  & .flip:not(.sys) { background: linear-gradient(rgba(0, 0, 0, .15), rgba(0, 0, 0, .4)), url(tex/crinkle-black.jpg) center / 220px !important; border-color: #000 !important; border-radius: 3px; }
+  & .modesel { border: 1px solid #000; border-radius: 3px; box-shadow: 0 2px 0 #050505, 0 3px 4px rgba(0, 0, 0, .6); }
+  /* the big lit keys (SEND, DONE, SAVE): keep their color, add a key's edge */
+  & :is(.send, .go) {
+    background-image: linear-gradient(to bottom, rgba(255, 255, 255, .30), rgba(255, 255, 255, 0) 42%, rgba(0, 0, 0, .30));
+    border: 1px solid #000; border-radius: 4px; transition: transform .05s, filter .15s;
+  }
+  & :is(.send, .go):not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(0, 0, 0, .30), 0 3px 0 #050505, 0 4px 6px rgba(0, 0, 0, .6); }
+  & :is(.send, .go):not(:disabled):active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 0 0 #050505; }
+  & :is(.rec-btn:not(.lit), .silence-btn:not(.lit), .handoff, .mic:not(.on):not(.busy):not(.starting), .panel:not(.folded) .fold-btn) {
+    background: var(--nst-key); border: 1px solid #000; border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -2px 0 rgba(0, 0, 0, .45), 0 2px 0 #050505, 0 3px 4px rgba(0, 0, 0, .6);
+  }
+
+  /* ---------- typing boxes and pull-downs: small sunken screens ---------- */
+  & :is(textarea, select, input:not([type=checkbox]):not([type=color]):not([type=range]):not([type=file])) {
+    background-color: #060806; border: 1px solid #000; border-radius: 3px;
+    box-shadow: inset 0 2px 8px #000, 0 1px 0 rgba(255, 255, 255, .14);
+  }
+  & :is(textarea, input:not([type=checkbox]):not([type=color]):not([type=range]):not([type=file])) { color: #b9f8cc; }
+  & :is(textarea, input):focus { border-color: var(--cyan); box-shadow: inset 0 2px 8px #000, 0 0 8px rgba(98, 245, 154, .35); }
+  & #claudePanel :is(textarea, input):focus { border-color: var(--magenta); box-shadow: inset 0 2px 8px #000, 0 0 8px rgba(255, 154, 60, .35); }
+
+  /* ---------- chat screens: a gunmetal frame around each tube ---------- */
+  & .log {
+    margin: 10px 9px;
+    box-shadow: inset 0 0 28px rgba(0, 0, 0, .95), inset 0 0 3px #000, 0 0 0 2px #000, 0 0 0 7px #3a3d37, 0 -1px 0 7px #54584f, 0 0 0 8px #000, 0 3px 6px 8px rgba(0, 0, 0, .5);
+  }
+
+  /* ---------- calendar: sunken cells ---------- */
+  & .cal-cell:not(.today):not(.picked) { background: rgba(0, 0, 0, .46); border-color: #000; box-shadow: inset 0 1px 6px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .07); }
+  & .cal-cell.today { background: rgba(40, 28, 0, .55); box-shadow: inset 0 0 12px rgba(255, 176, 0, .25), 0 0 8px rgba(255, 176, 0, .3); }
+
+  /* ---------- gallery pictures and project cards ---------- */
+  & .thumb:not(.sel) { box-shadow: 0 0 0 1px #000, 0 0 0 3px #33352f, 0 0 0 4px #000, 0 3px 5px 3px rgba(0, 0, 0, .55); }
+  & .card:not(.picked) {
+    background: linear-gradient(rgba(10, 12, 8, .58), rgba(6, 7, 5, .74)), url(tex/panel-small.jpg) center / cover;
+    border-color: #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 0 #050505, 0 3px 5px rgba(0, 0, 0, .6);
+  }
+  & .card:not(.picked):hover { filter: brightness(1.2); }
+
+  /* ---------- LIGHTS: color swatches become jewel lamps; SIGN: a frame around the preview ---------- */
+  & #lightsPanel .lt-sw {
+    border: 0; border-radius: 50%;
+    box-shadow: 0 0 0 1px #000, 0 0 0 3px #7d8177, 0 0 0 4px #000, inset 0 -4px 6px rgba(0, 0, 0, .45), inset 0 3px 4px rgba(255, 255, 255, .55), 0 0 9px color-mix(in srgb, var(--c) 60%, transparent);
+  }
+  & #lightsPanel .lt-sw:hover { filter: brightness(1.25); }
+  & #lightsPanel .lt-colors { gap: 9px; padding: 4px 3px; }
+  & #sgPreview { box-shadow: 0 0 0 1px #000, 0 0 0 5px #33352f, 0 0 0 6px #000, 0 3px 6px 6px rgba(0, 0, 0, .5); margin: 6px; max-width: calc(100% - 12px); }
+}
+
+body.skin-nostromo section.panel:has(#dials) {
+  --nst-cream: #f6e9c6;
+  --nst-backlight: 0 0 3px rgba(255, 214, 150, .8), 0 0 9px rgba(255, 170, 80, .4), 0 -1px 0 rgba(0, 0, 0, .9);
+  --nst-screw: radial-gradient(circle at 40% 35%, #d2d5cc 0, #74786f 42%, #23251f 68%, transparent 72%);
+  --lamp: 98, 245, 154;
+
+  padding: 14px 14px 16px;
+  border-color: #0b0c09;
+  background: linear-gradient(rgba(12, 14, 9, .30), rgba(8, 9, 6, .52)), url(tex/panel-main.jpg) center / cover #23261f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 0 46px rgba(0, 0, 0, .75);
+
+  /* rivets along the edges (was: the small lamp strip) */
+  &::before {
+    inset: 0; left: 0; top: 0; width: auto; height: auto; box-shadow: none; animation: none; pointer-events: none;
+    background:
+      var(--nst-screw) 5px 5px / 8px 8px no-repeat, var(--nst-screw) calc(100% - 5px) 5px / 8px 8px no-repeat,
+      var(--nst-screw) 5px calc(100% - 5px) / 8px 8px no-repeat, var(--nst-screw) calc(100% - 5px) calc(100% - 5px) / 8px 8px no-repeat,
+      var(--nst-screw) 5px 50% / 8px 8px no-repeat, var(--nst-screw) calc(100% - 5px) 50% / 8px 8px no-repeat;
+  }
+  /* rust drips and grime over the paint (was: scratches) */
+  &::after {
+    background: url(tex/grime-rust.jpg) center top / 100% 100% no-repeat;
+    mix-blend-mode: multiply; opacity: .42;
+  }
+
+  /* ---------- engraved plates with the backlight coming through the letters ---------- */
+  & :is(.panel-head h2, .telem-label, .dial-who, .livery-pick, .rylos-ops summary) {
+    -webkit-mask-image: none; mask-image: none;
+    background:
+      var(--nst-screw) 4px 50% / 6px 6px no-repeat, var(--nst-screw) calc(100% - 4px) 50% / 6px 6px no-repeat,
+      linear-gradient(rgba(24, 26, 20, .64), rgba(13, 14, 11, .82)), url(tex/plate-brushed.jpg) center / 260px auto;
+    border: 1px solid #050604; border-radius: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .6), 0 2px 3px rgba(0, 0, 0, .65);
+    color: var(--nst-cream); text-shadow: var(--nst-backlight);
+    font-family: var(--head); font-weight: 700;
+  }
+  & .panel-head { margin-bottom: 11px; }
+  & .panel-head h2 { padding: 5px 16px 4px 18px; font-size: 17px; letter-spacing: 5px; animation: nst-tired 23s infinite; }
+
+  /* the data plate (SYS CTRL 05) */
+  & .plate {
+    top: 13px; right: 15px; padding: 4px 11px 3px; font-size: 8px; letter-spacing: 2px; text-align: center; line-height: 1.25;
+    color: #1a1c16; text-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+    background:
+      var(--nst-screw) 2px 50% / 5px 5px no-repeat, var(--nst-screw) calc(100% - 2px) 50% / 5px 5px no-repeat,
+      linear-gradient(rgba(255, 255, 255, .05), rgba(0, 0, 0, .28)), url(tex/plate-brushed.jpg) center / 200px auto;
+    border: 1px solid #0c0d0a; box-shadow: 0 1px 3px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .5);
+    transform: rotate(.5deg);
+  }
+  & .plate::after { content: 'SER 1204-79 \00B7  CENTAURI DYN'; display: block; font-size: 5.5px; letter-spacing: 1px; opacity: .8; }
+
+  /* ---------- the switch bank: four chunky lit rockers in a black crinkle bay ---------- */
+  & .btn-grid.sys-row {
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 4px; margin: 0; padding: 9px 6px 8px;
+    background: linear-gradient(rgba(0, 0, 0, .22), rgba(0, 0, 0, .45)), url(tex/crinkle-black.jpg) center / 340px;
+    border: 1px solid #000; border-radius: 3px;
+    box-shadow: inset 0 2px 7px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .10);
+  }
+  & .sys-row .sys.flip {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 100px; margin: 0; padding: 4px 0 0 !important; opacity: 1;
+    border: 0 !important; box-shadow: none !important;
+    /* the little plate under each rocker (the word sits on it) */
+    background:
+      linear-gradient(rgba(24, 26, 20, .62), rgba(13, 14, 11, .80)) center bottom / 94% 15px no-repeat,
+      url(tex/plate-brushed.jpg) center bottom / 94% 15px no-repeat !important;
+    font: 700 9px/15px var(--head); letter-spacing: 1.3px; white-space: nowrap;
+    color: #b3b6a4; text-shadow: 0 -1px 0 rgba(0, 0, 0, .9);
+    transition: color .2s, text-shadow .2s;
+  }
+  & .sys-row .sys[hidden] { display: none !important; }
+  & .sys-row .sys.flip::before, & .sys-row .sys.flip::after { content: none; }
+  & .sys-row .sys.flip.lit { color: var(--nst-cream); text-shadow: var(--nst-backlight); }
+
+  & .nst-rocker {
+    display: block; position: relative; flex: none; width: 54px; height: 68px; border-radius: 6px;
+    background: #040504; perspective: 230px;
+    box-shadow: 0 0 0 1px #000, 0 0 0 4px #33352f, 0 0 0 5px #000, 0 -1px 0 5px rgba(255, 255, 255, .10), 0 5px 7px 4px rgba(0, 0, 0, .6);
+  }
+  & .nst-cap {
+    position: absolute; inset: 2px; border-radius: 4px;
+    transform: rotateX(-15deg); transition: transform .11s cubic-bezier(.3, 1.9, .6, 1);
+    background:
+      linear-gradient(to bottom, rgba(255, 255, 255, .30) 0, rgba(255, 255, 255, .06) 6%, transparent 30%, transparent 44%, rgba(0, 0, 0, .62) 49.5%, rgba(255, 255, 255, .14) 51.5%, transparent 60%, rgba(0, 0, 0, .40) 100%),
+      repeating-linear-gradient(to bottom, rgba(0, 0, 0, .5) 0 1px, rgba(255, 255, 255, .07) 1px 2px, transparent 2px 5px) 50% 88% / 60% 24% no-repeat,
+      linear-gradient(#383b33, #1b1d18);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .85), inset 1px 0 0 1px rgba(255, 255, 255, .05);
+  }
+  /* the lamp behind the top half of the rocker */
+  & .nst-cap::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 50%; border-radius: 4px 4px 0 0; opacity: 0;
+    background: radial-gradient(ellipse 80% 78% at 50% 45%, rgba(var(--lamp), .78), rgba(var(--lamp), .26) 62%, transparent 100%);
+    box-shadow: 0 0 18px 2px rgba(var(--lamp), .55);
+    transition: opacity .15s;
+  }
+  & .nst-ico { display: block; }
+  & .nst-ico i {
+    display: block; width: 100%; height: 100%; background: var(--legend, #5b6354);
+    -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+  }
+  & .nst-cap .nst-ico { position: absolute; left: 50%; top: 5%; width: 28px; height: 28px; margin-left: -14px; --legend: #869080; }
+  & .sys.lit .nst-cap { transform: rotateX(15deg); }
+  & .sys.lit .nst-cap::before { opacity: 1; animation: nst-strike .8s steps(1, end) 1; }
+  & .sys.lit .nst-cap .nst-ico {
+    --legend: #e2ffec; animation: nst-strike .8s steps(1, end) 1;
+    filter: drop-shadow(0 0 2px rgba(var(--lamp), 1)) drop-shadow(0 0 7px rgba(var(--lamp), .8));
+  }
+  & .sys:nth-child(3).lit .nst-cap::before { animation: nst-strike .8s steps(1, end) 1, nst-tired 17s 2s infinite; }
+  /* amber = busy: for a couple of seconds after a flip */
+  & .sys.nst-busy { --lamp: 255, 176, 0; }
+  & .sys.nst-busy .nst-cap::before { opacity: 1; animation: nst-blink .32s steps(2, start) infinite; }
+  & .sys.nst-busy .nst-cap .nst-ico { --legend: #fff0c2; filter: drop-shadow(0 0 2px rgba(var(--lamp), 1)) drop-shadow(0 0 7px rgba(var(--lamp), .8)); }
+  & .sys:hover .nst-cap { filter: brightness(1.2); }
+  & .sys:active .nst-cap { filter: brightness(.9); }
+
+  /* ---------- TELEMETRY strip + SHIP TIME window ---------- */
+  & .telem-label { margin: 12px 0 0; padding: 3px 5px 3px 16px; font-size: 11.5px; letter-spacing: 4px; border-radius: 2px 2px 0 0; }
+  & .telem-rule { height: 2px; background: linear-gradient(#000 50%, rgba(255, 255, 255, .20) 50%); }
+  & .telem-clock { color: #8d917f; text-shadow: 0 -1px 0 #000; font-size: 9px; letter-spacing: 2px; display: flex; align-items: center; gap: 6px; }
+  /* two windows now (SHIP TIME + RECHARGE): keep each on one line */
+  & .telem-label:has(.telem-reset) { gap: 6px; padding-left: 10px; letter-spacing: 3px; }
+  & .telem-label:has(.telem-reset) .telem-clock { white-space: nowrap; gap: 4px; letter-spacing: 1px; }
+  & .telem-label:has(.telem-reset) .telem-clock b { padding: 1px 4px 0; font-size: 14px; letter-spacing: 1px; }
+  & .telem-clock b {
+    margin: 0; padding: 1px 6px 0; font-size: 15px; letter-spacing: 2px; border-radius: 2px;
+    background: #060705; border: 1px solid #000; box-shadow: inset 0 1px 5px #000, 0 1px 0 rgba(255, 255, 255, .22);
+  }
+
+  /* ---------- the gauge bay ---------- */
+  & .dials {
+    position: relative; margin: 0 0 4px; padding: 8px 8px 7px;
+    background: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .5)), url(tex/crinkle-black.jpg) center / 360px;
+    border: 1px solid #000; border-top: 0; border-radius: 0 0 3px 3px;
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .10);
+  }
+  & .dial-row { flex-wrap: wrap; align-items: flex-start; gap: 7px 6px; }
+  & .dial-who { flex: 0 0 100%; width: auto; box-sizing: border-box; height: 19px; gap: 7px; padding: 0 14px 0 14px; font-size: 11px; letter-spacing: 4px; }
+  /* jewel warning lamp */
+  & .dial-lamp {
+    width: 10px; height: 10px; border: 0;
+    background: radial-gradient(circle at 38% 32%, #6d2a22, #35100c 60%, #150504);
+    box-shadow: 0 0 0 1px #000, 0 0 0 2.5px #8b8f84, 0 0 0 3.5px #000, inset 0 1px 2px rgba(0, 0, 0, .8);
+  }
+  & .dial-lamp.on {
+    background: radial-gradient(circle at 38% 32%, #fff, #ff5a48 40%, #b3170d);
+    box-shadow: 0 0 0 1px #000, 0 0 0 2.5px #8b8f84, 0 0 0 3.5px #000, 0 0 9px 3px rgba(255, 60, 40, .9), 0 0 20px 6px rgba(255, 60, 40, .45);
+  }
+
+  & .dial { position: relative; flex: 0 1 calc(25% - 5px); max-width: 104px; }
+  /* metal mounting plate with four screws, machined ring, glowing face */
+  & .nst-gauge {
+    position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; border-radius: 7px;
+    background:
+      var(--nst-screw) 5% 5% / 10% 10% no-repeat, var(--nst-screw) 95% 5% / 10% 10% no-repeat,
+      var(--nst-screw) 5% 95% / 10% 10% no-repeat, var(--nst-screw) 95% 95% / 10% 10% no-repeat,
+      linear-gradient(rgba(255, 255, 255, .06), rgba(0, 0, 0, .35)), url(tex/bezel-gunmetal.jpg) center / 150%;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(0, 0, 0, .6);
+  }
+  & .nst-gauge::before {
+    content: ''; position: absolute; inset: 2.5%; border-radius: 50%;
+    background: conic-gradient(from 200deg, #a9aeab, #2a2d2b, #d3d8d4, #3a3d3a, #8d9290, #1c1e1c, #bcc1bd, #2f3230, #a9aeab);
+    box-shadow: 0 1px 3px #000, inset 0 0 0 1px rgba(0, 0, 0, .7);
+  }
+  & .nst-face {
+    position: absolute; inset: 8.5%; border-radius: 50%; overflow: hidden;
+    background: radial-gradient(circle at 50% 56%, #235a34 0%, #123019 46%, #050c06 100%);
+    box-shadow: inset 0 0 9px 3px #000, 0 0 0 1.5px #000;
+    animation: nst-crt 4.7s steps(1, end) infinite;
+  }
+  & .nst-face::before {   /* slow bright band rolling down the tube */
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 26%;
+    background: linear-gradient(transparent, rgba(160, 255, 200, .10), transparent);
+    animation: nst-roll 7s linear infinite;
+  }
+  & .nst-face::after {   /* scanlines */
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .34) 0 1px, transparent 1px 3px);
+  }
+  & .dial:nth-child(odd) .nst-face { animation-delay: -1.9s; }
+  & .dial:nth-child(odd) .nst-face::before { animation-delay: -3.1s; }
+  & .dial:nth-child(3n) .nst-face { animation-duration: 6.1s; }
+  & .dial.hot .nst-face { background: radial-gradient(circle at 50% 56%, #6a2218 0%, #33100b 46%, #0b0403 100%); animation: nst-alarm 1.1s ease-in-out infinite; }
+  & .dial.dead .nst-face { background: radial-gradient(circle at 50% 56%, #142117 0%, #0a120c 50%, #040704 100%); animation: none; }
+  & .dial.dead .nst-face::before { display: none; }
+  /* the glass */
+  & .nst-glass { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; z-index: 2; pointer-events: none; }
+  & .nst-glass::before {
+    content: ''; position: absolute; inset: 8.5%; border-radius: 50%;
+    background:
+      radial-gradient(ellipse 46% 26% at 34% 20%, rgba(255, 255, 255, .34), transparent 100%),
+      linear-gradient(140deg, rgba(255, 255, 255, .10) 0%, transparent 34%, transparent 72%, rgba(255, 255, 255, .08) 100%);
+    box-shadow: inset 0 0 7px rgba(0, 0, 0, .95);
+  }
+  & .dial svg { position: relative; z-index: 1; }
+  & .dial .bezel, & .dial .face { fill: none; stroke: none; }
+  & .dial .scale { stroke: #7dffb0; stroke-width: 1.6; filter: drop-shadow(0 0 1.5px rgba(98, 245, 154, .9)); }
+  & .dial .tk { stroke: #cfffe0; }
+  & .dial .tk.red { stroke: #ff8a7a; }
+  & .dial .redzone { stroke: #ff4b3a; stroke-width: 4.5; opacity: 1; filter: drop-shadow(0 0 2px rgba(255, 60, 40, .9)); }
+  & .dial .needle line { stroke: #ffd24a; stroke-width: 2.6; transform-box: view-box; transform-origin: 50px 50px; animation: nst-jitter 5.3s ease-in-out infinite; }
+  & .dial:nth-child(odd) .needle line { animation-delay: -2.2s; animation-duration: 6.7s; }
+  & .dial .needle.wobble line { animation: dial-wobble .9s ease-in-out infinite alternate; }
+  & .dial.dead .needle line { animation: none; stroke: #5d6157; }
+  & .dial .hub { fill: #b9933f; stroke: #1a1206; r: 4.6px; }
+  & .dial .dv { fill: #a6ffc6; font-size: 13.5px; font-weight: 700; filter: drop-shadow(0 0 2px rgba(98, 245, 154, .95)); }
+  & .dial.hot .dv { fill: #ff8474; filter: drop-shadow(0 0 2px rgba(255, 60, 40, .95)); }
+  & .dial.dead .dv { fill: #4f6b57; filter: none; }
+  /* embossed tape labels under the gauges */
+  & .dial .dl {
+    display: table; position: relative; z-index: 1; margin: 5px auto 0; padding: 2px 5px 1px; white-space: nowrap;
+    font: 700 8.5px/1 var(--head); letter-spacing: 1.6px; color: #f4f2ea; text-shadow: 0 1px 0 #000, 0 0 1px #fff;
+    background: linear-gradient(#232326, #0b0b0c 55%, #18181a); border-radius: 1px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .20);
+    transform: rotate(-1.4deg);
+  }
+  & .dial:nth-child(odd) .dl { transform: rotate(1deg); }
+  & .dial:nth-child(5) .dl { transform: rotate(-2.4deg) translateX(2px); background: linear-gradient(#1d3f77, #0e2147 55%, #183563); }
+
+  /* the little CRT strips that say what each AI is doing */
+  & .dial-doing {
+    margin: 7px 0 10px; padding: 3px 8px 2px; border-radius: 3px;
+    font: 12px/1.35 var(--mono); color: #7df0a4; text-shadow: 0 0 5px rgba(98, 245, 154, .65);
+    background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .36) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 50%, #0e2416, #050a06);
+    border: 1px solid #000; box-shadow: inset 0 0 8px #000, 0 1px 0 rgba(255, 255, 255, .14), 0 0 0 2px #24261f;
+    animation: nst-crt 5.9s steps(1, end) infinite;
+  }
+  & .dial-doing::after { content: '\2588'; margin-left: 4px; font-size: 10px; animation: nst-cursor 1.1s steps(1, end) infinite; }
+  & .dial-doing.busy { color: #ffcb52; text-shadow: 0 0 5px rgba(255, 176, 0, .7); background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .36) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 50%, #2a1e08, #0a0703); }
+  & .dial-doing:last-child { margin-bottom: 0; }
+
+  /* warning placard in the free space next to the Hermes gauges */
+  & .dial-row:nth-child(3)::after {
+    content: 'LOCAL BRAIN RUNS HOT\A EJECT MODEL FOR COMFYUI\A \A CC-05 \00B7  BUS B \00B7  12 GB';
+    flex: 1 1 90px; align-self: flex-start; box-sizing: border-box; min-height: 66px; margin: 2px 2px 0 6px; padding: 19px 3px 4px;
+    white-space: pre; overflow: hidden; text-align: center; font: 700 8.5px/1.4 var(--head); letter-spacing: .7px; color: #120f06;
+    background:
+      repeating-linear-gradient(-45deg, #15140f 0 6px, transparent 6px 12px) 0 0 / 100% 13px no-repeat,
+      linear-gradient(rgba(206, 170, 48, .62), rgba(176, 142, 36, .55)), url(tex/grime-rust.jpg) center / 220px, linear-gradient(#c9a52c, #a8861f);
+    background-blend-mode: normal, normal, multiply, normal;
+    border: 1px solid #0b0a06; border-radius: 2px; box-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+    transform: rotate(.7deg); opacity: .92;
+  }
+
+  /* ---------- RESTART under its flip-up safety cover ---------- */
+  & .restart-row { margin-top: 16px; gap: 8px; }
+  & .restart-row .wide.restart {
+    position: relative; z-index: 3; min-height: 58px; margin: 0; padding: 0 4px 1px; overflow: visible; opacity: 1;
+    border: 7px solid transparent; border-radius: 5px;
+    background: radial-gradient(ellipse at 50% 35%, #d9541e 0%, #9c2a0c 60%, #4d1205 100%) padding-box, url(tex/paint-hazard.jpg) center / 190px border-box;
+    color: #ffe2a8; text-shadow: 0 1px 2px #2b0a02, 0 0 6px rgba(60, 10, 0, .9);
+    font: 700 14px/1 var(--head); letter-spacing: 2.2px;
+    box-shadow: 0 0 0 1px #000, 0 3px 6px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(0, 0, 0, .85), inset 0 2px 0 1px rgba(255, 255, 255, .20), inset 0 -4px 7px rgba(0, 0, 0, .5);
+    perspective: 420px;
+  }
+  & .restart-row .wide.restart::before {   /* the hinge */
+    content: ''; position: absolute; left: 6%; right: 6%; top: -6px; height: 6px; z-index: 3; border-radius: 3px; pointer-events: none;
+    background: linear-gradient(#dfe2da, #73776e 45%, #1c1d19); box-shadow: 0 1px 2px #000;
+  }
+  & .restart-row .wide.restart::after {   /* the red see-through cover */
+    content: ''; position: absolute; inset: 0; z-index: 2; border-radius: 3px; pointer-events: none;
+    transform-origin: 50% 0; transform: rotateX(0deg); transition: transform .34s cubic-bezier(.35, 1.5, .6, 1);
+    background:
+      linear-gradient(112deg, rgba(255, 255, 255, .46) 0, rgba(255, 255, 255, .08) 15%, transparent 34%, transparent 58%, rgba(255, 255, 255, .20) 70%, transparent 82%),
+      linear-gradient(to bottom, rgba(170, 14, 6, .42), rgba(120, 8, 3, .58));
+    border: 1px solid rgba(255, 150, 130, .7); border-bottom: 5px solid rgba(255, 110, 90, .8);
+    box-shadow: inset 0 0 14px rgba(60, 0, 0, .85), 0 4px 7px rgba(0, 0, 0, .65);
+  }
+  & .restart-row .wide.restart.nst-armed {
+    color: #fff5d6; text-shadow: 0 0 4px #ffb000, 0 0 12px rgba(255, 120, 0, .9);
+    background: radial-gradient(ellipse at 50% 40%, #ffb03a 0%, #e2531a 55%, #7a1d08 100%) padding-box, url(tex/paint-hazard.jpg) center / 190px border-box;
+    box-shadow: 0 0 0 1px #000, 0 0 22px rgba(255, 120, 20, .55), inset 0 0 0 1px rgba(0, 0, 0, .85), inset 0 2px 0 1px rgba(255, 255, 255, .3), inset 0 -4px 7px rgba(0, 0, 0, .35);
+    animation: nst-armed .5s steps(2, start) infinite;
+  }
+  & .restart-row .wide.restart.nst-armed::after { transform: rotateX(106deg); }
+  & .restart-row .wide.restart:disabled { opacity: 1; cursor: wait; }
+
+  & .livery-pick { flex-direction: column; justify-content: center; align-items: stretch; gap: 4px; padding: 5px 9px 6px; font-size: 9px; letter-spacing: 3.5px; text-align: center; }
+  & .livery-pick select {
+    align-self: stretch; padding: 3px 2px; font: 12px var(--mono); letter-spacing: 1px; color: var(--amber);
+    background: #060705; border: 1px solid #000; border-radius: 2px; box-shadow: inset 0 1px 5px #000, 0 1px 0 rgba(255, 255, 255, .2);
+  }
+
+  /* ---------- the keypad: square backlit keys ---------- */
+  & #launchers {
+    grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; margin-top: 12px; padding: 8px 7px 10px;
+    background: linear-gradient(rgba(0, 0, 0, .25), rgba(0, 0, 0, .5)), url(tex/crinkle-black.jpg) center / 340px;
+    border: 1px solid #000; border-radius: 3px; box-shadow: inset 0 2px 7px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .10);
+  }
+  & #launchers button {
+    position: relative; aspect-ratio: 1; min-width: 0; padding: 0 1px 5px; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, .12), rgba(0, 0, 0, .28)), url(tex/key-bakelite.jpg) center / 122%;
+    border: 1px solid #000; border-radius: 5px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -3px 0 rgba(0, 0, 0, .5), 0 3px 0 #050505, 0 5px 5px rgba(0, 0, 0, .7);
+    font: 700 8px/1.1 var(--head); letter-spacing: .6px; color: var(--nst-cream); text-shadow: 0 0 3px rgba(255, 200, 120, .7);
+    transition: transform .05s, box-shadow .05s, filter .15s;
+  }
+  & #launchers button[data-nst-legend] { font-size: 0; }
+  & #launchers button[data-nst-legend]::after { content: attr(data-nst-legend); font-size: 7.5px; letter-spacing: .7px; white-space: nowrap; }
+  & #launchers .nst-ico {
+    flex: none; width: 46%; aspect-ratio: 1; --legend: #ffe7b0;
+    filter: drop-shadow(0 0 2px rgba(255, 196, 96, .95)) drop-shadow(0 0 6px rgba(255, 150, 20, .55));
+  }
+  & #launchers button:hover { filter: brightness(1.3); border-color: #000; }
+  & #launchers button:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 0 0 #050505, 0 1px 2px rgba(0, 0, 0, .7); }
+  & #launchers button:nth-child(5) .nst-ico { animation: nst-tired 29s 3s infinite; }
+
+  /* ---------- SERVER ROOM / SECRETS: access hatches (one arrow, not two) ---------- */
+  & .rylos-ops { margin: 9px 0 0; }
+  & .rylos-ops summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    padding: 4px 16px 3px; font-size: 11px; letter-spacing: 3px;
+  }
+  & .rylos-ops summary::-webkit-details-marker { display: none; }
+  & .rylos-ops summary::before {   /* hatch lamp: amber when the hatch is open */
+    content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%;
+    background: #2b2112; box-shadow: 0 0 0 1px #000, inset 0 1px 1px rgba(0, 0, 0, .8);
+  }
+  & .rylos-ops[open] summary::before { background: #ffc23d; box-shadow: 0 0 0 1px #000, 0 0 7px 2px rgba(255, 176, 0, .8); }
+  & .rylos-ops summary.nst-hatch::after { content: '\25B8'; margin-left: auto; transition: transform .15s; }
+  & .rylos-ops[open] summary.nst-hatch::after { transform: rotate(90deg); }
+  & .rylos-ops summary:hover { filter: brightness(1.25); }
+  & .rylos-ops #rylosOffBtn {
+    margin-top: 6px; border: 5px solid transparent; border-radius: 3px; color: #ffd9cf; font-weight: 700; letter-spacing: 2px;
+    background: linear-gradient(#7c1810, #4a0c07) padding-box, url(tex/paint-hazard.jpg) center / 160px border-box;
+    box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, .2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.skin-nostromo section.panel:has(#dials) *, body.skin-nostromo section.panel:has(#dials) *::before, body.skin-nostromo section.panel:has(#dials) *::after { animation: none !important; }
+}

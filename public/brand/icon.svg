@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Placeholder app icon (same mark as logo.svg on a dark tile). Swap this file for your own. -->
+  <rect width="256" height="256" rx="40" fill="#05040f"/>
+  <circle cx="128" cy="128" r="96" fill="none" stroke="#ffb000" stroke-width="12"/>
+  <circle cx="110" cy="138" r="40" fill="#ffb000"/>
+  <circle cx="170" cy="96" r="19" fill="#ffb000"/>
+</svg>

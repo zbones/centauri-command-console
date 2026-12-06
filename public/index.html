@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centauri</title>
+<link rel="icon" href="brand/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="no-hermes no-comfy no-voice no-sync">
+<div class="stars" aria-hidden="true"></div>
+<div class="horizon" aria-hidden="true"><div class="grid"></div></div>
+<div class="scanlines" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <div>
+      <h1>CENTAURI</h1>
+      <div class="sub">COMMAND CONSOLE</div>
+    </div>
+  </div>
+
+  <div class="lights" id="lights">
+    <span class="light" data-k="hermes">HERMES</span>
+    <span class="light" data-k="ollama">OLLAMA</span>
+    <span class="light" data-k="comfy">COMFY</span>
+    <span class="light" data-k="syncthing">SYNC</span>
+  </div>
+
+  <div class="gpu">
+    <div class="gpu-label">GPU <span id="gpuText">--</span></div>
+    <div class="meter"><div class="meter-fill" id="gpuFill"></div></div>
+    <div class="gpu-sub" id="gpuModels">&nbsp;</div>
+  </div>
+
+  <div class="rec-wrap">
+    <button class="rec-btn" id="recBtn" title="REC: one press starts a video of this screen (with the laptop mic) and hides private things on screen: names you list, people's names, LOCAL ONLY projects, your user folder in paths, home network addresses, emails and keys. Pictures are blurred. Press again to stop: the video saves to Desktop\Claude\Recordings and the page comes back to normal. Always watch the video before posting it.">&#x25CB; REC</button>
+    <div class="rec-sub" id="recSub">safe record</div>
+  </div>
+
+  <div class="silence-wrap">
+    <button class="silence-btn" id="silenceBtn" title="SILENCE: Centauri makes no sound at all (no spoken replies, no beeps) and hands-free listening turns off, on the laptop and the phone. Replies still show on screen. Stays on until you press it again." aria-label="SILENCE"><svg class="silence-ico" viewBox="0 0 34 24" aria-hidden="true"><path class="spk" d="M2 8h6l8-6v20l-8-6H2z"/><path class="x" d="M21 7l10 10M31 7L21 17"/></svg></button>
+    <div class="silence-sub" id="silenceSub">sound on</div>
+  </div>
+
+  <div class="backup-wrap">
+    <button class="backup-btn" id="backupBtn" title="ARCHIVE: back up the vault now (saves the chats into Sessions.md and zips the vault). Also runs by itself every 30 minutes when something changed.">
+      <span class="backup-icon">&#x25C9;</span> ARCHIVE
+    </button>
+    <div class="backup-sub" id="backupSub">last: --</div>
+  </div>
+</header>
+
+<main class="deck">
+  <!-- HERMES -->
+  <section class="panel chat" id="hermesPanel" data-agent="hermes"><span class="plate">HERMES UNIT 01</span>
+    <div class="panel-head">
+      <h2 data-help="" id="hermesHelp"><span class="tag amber" id="hermesTag" title="Small talk always stays on this laptop. Big jobs (tools) go to online models unless PRIVATE is on.">ONLINE JOBS</span> HERMES</h2>
+      <div class="head-tools">
+        <button class="mini toggle flip" id="privateBtn" title="PRIVATE (lever up): Hermes only uses granite on this laptop and stays off the internet. Nothing you say leaves the computer. Big jobs are slower.">PRIVATE</button>
+        <button class="mini toggle flip" data-act="speak" title="Read replies aloud (lever up = on)">VOICE</button>
+        <button class="mini" data-act="new" title="Start a new conversation">NEW</button>
+      </div>
+    </div>
+    <div class="modebar">
+      <span class="modebar-label">MODE</span>
+      <div class="modesel" id="hermesMode" role="radiogroup" aria-label="Hermes mode">
+        <button data-mode="chat" title="CHAT: just talk. Stays on this laptop; no tools, no web, no files.">CHAT</button>
+        <button data-mode="research" title="RESEARCH: every message is a look-it-up job. Hermes searches the web and reports back; it doesn't change files.">RESEARCH</button>
+        <button data-mode="build" title="BUILD: small talk stays quick; jobs (files, notes, lists, downloads) go to Hermes and its tools.">BUILD</button>
+      </div>
+      <span class="modebar-label">MODEL</span><select class="modelsel" id="hermesModel" title="Which model Hermes thinks with for big jobs (BUILD mode). Green = a model on this computer (free, no internet needed, slower on hard jobs; the web tool still works). AUTO = FreeLLMAPI picks a free online one each time. Small talk always stays on the local model. Changing it restarts Hermes (about 20 s).">
+        <option value="auto">AUTO</option>
+      </select>
+      <span class="projtag" data-projtag></span>
+    </div>
+    <div class="modebar">
+      <span class="modebar-label" title="Turn Hermes's tools on or off. Fewer tools = Hermes picks the right one more often. Each flip restarts Hermes (about 20 s).">TOOLS</span>
+      <div class="toolsw" id="hermesTools"></div>
+    </div>
+    <div class="plainline" id="hermesPlain" title="What Hermes will do with your next message, in plain words"></div>
+    <div class="log" aria-live="polite"></div>
+    <div class="composer">
+      <textarea rows="2" placeholder="Talk to Hermes... (free, runs on this laptop)"></textarea>
+      <div class="composer-btns">
+        <button class="mic" data-act="mic" title="Hands-free: talk, it sends when you stop, then listens again after the reply. Click again to turn off.">&#x1F3A4; TALK</button>
+        <button class="send" data-act="send">SEND</button>
+        <button class="handoff" data-act="handoff" title="Clean up your idea and pass it to Claude">&#x2192; CLAUDE</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLAUDE -->
+  <section class="panel chat" id="claudePanel" data-agent="claude"><span class="plate">CLAUDE UNIT 02</span>
+    <div class="panel-head">
+      <h2 data-help="" id="claudeHelp"><span class="tag magenta">CLOUD</span> CLAUDE</h2>
+      <div class="head-tools">
+        <button class="mini flip talkbuild" id="buildBtn" title="TALK (lever down): Claude can read but not change files, for discussing and planning. BUILD (lever up): Claude can edit files. Same conversation either way.">BUILD</button>
+        <button class="mini toggle flip" data-act="speak" title="Read replies aloud (lever up = on)">VOICE</button>
+        <button class="mini" data-act="new" title="Start a new conversation">NEW</button>
+        <button class="mini handover" id="handoverBtn" title="Handover"><span class="hand">&#x270B;</span></button>
+      </div>
+    </div>
+    <div class="modebar"><select class="modelsel" id="claudeModel" title="Which Claude model answers. Takes effect on the next message; the conversation carries on.">
+        <option value="">DEFAULT</option>
+        <option value="claude-fable-5-2">FABLE 5.2</option>
+        <option value="claude-opus-5-5">OPUS 5.5</option>
+        <option value="claude-sonnet-5-5">SONNET 5.5</option>
+        <option value="claude-haiku-5-5">HAIKU 5.5</option>
+      </select><select class="modelsel" id="claudeEffort" title="How hard Claude thinks. AUTO guesses per message (chit chat = LOW, big jobs = HIGH); pick a level to set it yourself. Takes effect on the next message.">
+        <option value="auto">AUTO</option>
+        <option value="low">LOW</option>
+        <option value="medium">MEDIUM</option>
+        <option value="high">HIGH</option>
+        <option value="xhigh">XHIGH</option>
+        <option value="max">MAX</option>
+      </select><span class="projtag" data-projtag></span>
+      <span class="modebar-right">
+        <span class="tokbox" id="claudeUsage" title="Claude token usage (estimate)"><span class="toklbl">TOKENS</span> <span class="toklbl">5H</span> <b id="tok5h">–</b> <span class="toklbl">TODAY</span> <b id="tokDay">–</b></span>
+        <span class="convometer" id="convoMeter" hidden></span>
+      </span></div>
+    <div class="plainline" id="claudePlain" title="What Claude will do with your next message, in plain words"></div>
+    <div class="log" aria-live="polite"></div>
+    <div class="composer">
+      <textarea rows="2" placeholder="Ask Claude... (uses your Pro plan; works inside your vault)"></textarea>
+      <div class="composer-btns">
+        <button class="mic" data-act="mic" title="Hands-free: talk, it sends when you stop, then listens again after the reply. Click again to turn off.">&#x1F3A4; TALK</button>
+        <button class="send" data-act="send">SEND</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT COLUMN -->
+  <aside class="side">
+    <!-- NOTE BOX: one panel, several tabs (notes, folders, quick capture, copy box, jot pad, tips) -->
+    <section class="panel" id="vaultPanel"><span class="plate">NOTE BOX 04</span>
+      <div class="vtabs" id="vaultTabs">
+        <button class="mini" data-vtab="notes" title="Newest notes, and search inside all notes">NOTES</button><button class="mini" data-vtab="folders" title="Walk through the vault's folders">FOLDERS</button><button class="mini" data-vtab="capture" title="Quick capture: jot an idea into the Inbox">CAPTURE <b class="vbadge" id="inboxCount">0</b></button><button class="mini" data-vtab="copy" title="COPY BOX: code boxes from replies land here">COPY</button><button class="mini" data-vtab="jot" title="JOT: a scratch pad for notes while Claude works. Saves by itself to Jot Pad.md">JOT</button><button class="mini" data-vtab="tips" title="TIPS: leave this tab open, then point the mouse at anything. What it does shows here instead of popping up over the screen.">TIPS</button>
+      </div>
+
+      <div data-vview="notes" hidden>
+        <div class="row"><input id="searchText" placeholder="Search notes..."><button class="mini" id="dailyBtn" title="Open today's daily note">TODAY</button></div>
+        <ul class="list" id="noteList"></ul>
+      </div>
+      <div data-vview="folders" hidden>
+        <div class="vpath" id="folderPath"></div>
+        <ul class="list" id="folderList"></ul>
+      </div>
+      <div data-vview="capture" hidden>
+        <div class="row">
+          <input id="captureText" placeholder="Idea → Inbox">
+          <button class="mic small" id="captureMic" title="Say it">&#x1F3A4;</button>
+          <button class="go" id="captureBtn">ADD</button>
+        </div>
+        <ul class="list tight" id="inboxList"></ul>
+        <button class="wide" id="organizeBtn">ASK CLAUDE TO ORGANIZE INBOX</button>
+      </div>
+      <div data-vview="copy" id="clipPanel" hidden>
+        <div class="clip-head"><span class="clip-nav"><button class="mini" id="clipPrev" title="Older clip">&#x25C0;</button><span id="clipPos">0/0</span><button class="mini" id="clipNext" title="Newer clip">&#x25B6;</button></span></div>
+        <textarea id="clipText" rows="5" spellcheck="false" placeholder="Text to copy lands here. Code boxes in Claude's or Hermes's replies drop in by themselves; the ⧉ on any message sends the whole message. You can also type or paste here."></textarea>
+        <div class="row clip-btns">
+          <button class="go" id="clipCopy" title="Copy everything in the box">COPY</button>
+          <button class="mini" id="clipClear" title="Remove this clip">CLEAR</button>
+        </div>
+      </div>
+      <div data-vview="jot" hidden>
+        <textarea id="jotText" rows="10" spellcheck="true" placeholder="Jot anything here while Claude works. It saves by itself (to Jot Pad.md in the vault), so Claude can read it when you say &quot;check my jot pad&quot;."></textarea>
+        <div class="row clip-btns"><span class="meta" id="jotState"></span></div>
+      </div>
+      <div data-vview="tips" hidden>
+        <div class="tip-what" id="tipWhat">TIPS</div>
+        <div class="tip-text" id="tipText">Leave this tab open and point the mouse at any button, switch or panel title. What it does shows up here, so nothing pops up over the screen.</div>
+      </div>
+
+      <!-- The open note, right below the list. Type to change it, SAVE writes it back to the vault. -->
+      <div class="notebox" id="noteBox" hidden>
+        <div class="nb-bar"><span class="nb-title" id="nbTitle"></span><button class="mini" id="nbClose" title="Close this note">&#x2715;</button></div>
+        <textarea id="nbText" rows="14" spellcheck="false"></textarea>
+        <div class="row nb-btns">
+          <button class="go" id="nbSave" disabled title="Save your changes (Ctrl+S)">SAVE</button>
+          <button class="mini" id="nbCopy" title="Copy the whole note">COPY</button>
+          <button class="mini" id="nbObsidian" title="Open this note in Obsidian">OBSIDIAN</button>
+          <span class="nb-state" id="nbState"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel"><span class="plate">SYS CTRL 05</span>
+      <div class="panel-head"><h2 data-help="COMFYUI up starts ComfyUI (and unloads Hermes's model), down closes it. HERMES down unloads Hermes and keeps it off until you flip it up; while it's on, it reloads by itself when you talk to it. FREE LLM up = FreeLLMAPI is running, so Hermes can do big online jobs. RESTART reloads Centauri after code changes. SERVER ROOM: SHUT DOWN RYLOS sends a clean shutdown; wait about 30 seconds before unplugging it, and press its power button to turn it back on.">SYSTEMS</h2></div>
+      <div class="btn-grid sys-row">
+        <button class="sys amber flip" id="comfyBtn" title="Up = ComfyUI running. Flip down to close it."><span class="led"></span>COMFYUI</button>
+        <button class="sys magenta flip" id="hermesBtn" title="Up = Hermes on. Flip down to unload it and keep it off."><span class="led"></span>HERMES</button>
+        <button class="sys amber flip" id="freellmBtn" title="Up = FreeLLMAPI running (Hermes's free online brain for big jobs). Flip up to start it, down to close it."><span class="led"></span>FREE LLM</button>
+        <button class="sys cyan flip" id="freeBtn"><span class="led"></span>EJECT MODEL</button>
+      </div>
+      <ul class="syswarn" id="sysWarn" hidden></ul>
+      <div class="telem-label">TELEMETRY <span class="telem-rule"></span> <span class="telem-clock" title="SHIP TIME: this computer's clock">SHIP TIME <b id="clock">--:--</b></span> <span class="telem-clock telem-reset" id="resetBox" title="RECHARGE: when Claude's 5-hour limit resets. Shows after Claude's next job.">RECHARGE <b id="resetClock">--:--</b></span></div>
+      <div class="dials" id="dials" data-help="TELEMETRY (the dials). CLAUDE: MEMORY = how long this conversation is (red = press NEW soon, Claude gets slower and forgets more); 5 HOUR and WEEK = how much of your Claude plan's limit is used (Claude reports these itself; hover for when they reset); WORK = steps per minute while it's on a job. HERMES: MEMORY = how full its last reply was; SPEED = words per second. The red lamp lights when any needle is in the red.">
+        <div class="dial-row">
+          <div class="dial-who"><span class="dial-lamp" id="claudeLamp"></span>CLAUDE</div>
+          <div class="dial" id="dCMem" data-label="MEMORY"></div>
+          <div class="dial" id="dC5h" data-label="5 HOUR"></div>
+          <div class="dial" id="dCWeek" data-label="WEEK"></div>
+          <div class="dial" id="dCWork" data-label="WORK"></div>
+        </div>
+        <div class="dial-doing" id="claudeDoing">IDLE</div>
+        <div class="dial-row dial-hermes">
+          <div class="dial-who"><span class="dial-lamp" id="hermesLamp"></span>HERMES</div>
+          <div class="dial" id="dHMem" data-label="MEMORY"></div>
+          <div class="dial" id="dHSpeed" data-label="SPEED"></div>
+        </div>
+        <div class="dial-doing dial-hermes" id="hermesDoing">IDLE</div>
+      </div>
+      <div class="restart-row">
+        <button class="wide restart" id="restartBtn" title="Restart Centauri's hidden server and reload this window. Use it after Claude changes Centauri's code (instead of Task Manager).">&#x21BB; RESTART CENTAURI</button>
+        <label class="livery-pick" title="LIVERY = the skin (paint job) of the console. Pick one to switch the look; the page reloads. CLASSIC is the original.">LIVERY <select id="liverySel"><option value="classic">CLASSIC</option></select></label>
+      </div>
+      <div class="btn-grid" id="launchers"></div>
+      <details class="rylos-ops" id="secretsBox">
+        <summary title="Passwords and keys you typed into Claude's SECRET box. Claude never sees them, only a stand-in. FORGET deletes one.">&#x25B8; SECRETS <span id="secretsCount"></span></summary>
+        <ul class="perms-list" id="secretsList"></ul>
+      </details>
+      <div class="perms" id="perms" hidden>
+        <div class="perms-head"><span class="perms-title" id="permsTitle">CLAUDE IS ASKING</span>
+          <button class="go" id="permsApprove" title="Let Claude do all of these from now on">APPROVE</button></div>
+        <ul class="perms-list" id="permsList"></ul>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- BOTTOM ROW -->
+  <!-- CALENDAR: month grid. your own items (Schedule.md in the vault) + an optional shared Google Calendar (read-only) -->
+  <section class="panel wide-panel" id="calPanel"><span class="plate">CAL GRID 11</span>
+    <div class="panel-head"><h2 data-help="Click a day to see it or add something. Your timed items are spoken and buzz the phone an hour before; Hermes and Claude mention them the day before.">CALENDAR</h2>
+      <div class="cal-nav">
+        <button class="mini" id="calPrev" title="Previous month">&#x25C0;</button>
+        <span class="cal-month" id="calMonth">--</span>
+        <button class="mini" id="calNext" title="Next month">&#x25B6;</button>
+        <button class="mini" id="calToday" title="Back to this month">TODAY</button>
+      </div>
+      <span class="cal-key"><span class="cal-dot me"></span>MINE <span class="cal-dot cc"></span><span id="calCcName">SHARED CALENDAR</span> <button class="mini" id="calRefresh" title="Fetch the Google calendar again now (it also updates by itself every 15 minutes)">&#x21BB;</button></span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-day" id="calDay" hidden>
+      <div class="cal-day-head"><span id="calDayTitle"></span><button class="mini" id="calDayClose" title="Close this day">&#x2715;</button></div>
+      <ul class="cal-items" id="calItems"></ul>
+      <div class="row cal-add">
+        <input id="calTime" placeholder="time (blank = all day)" title="e.g. 2:30 pm or 14:30. Leave blank for an all-day item." maxlength="9">
+        <input id="calTitle" placeholder="What is it? e.g. Doctor appointment" maxlength="140">
+        <select id="calEvery" title="Repeat"><option value="">ONCE</option><option value="week">EVERY WEEK</option><option value="year">EVERY YEAR</option></select>
+        <button class="go" id="calAdd">ADD</button>
+      </div>
+    </div>
+    <div class="hint" id="calMsg"></div>
+  </section>
+
+  <section class="panel wide-panel" id="projectsPanel"><span class="plate">PROJ BAY 06</span>
+    <div class="panel-head"><h2 data-help="Click a card to work on it (sets Hermes's mode). ↗ opens its note.">PROJECTS</h2></div>
+    <div class="cards" id="projectCards"></div>
+  </section>
+
+  <section class="panel wide-panel" id="galleryPanel"><span class="plate">IMG STORE 07</span>
+    <div class="panel-head"><h2>GALLERY <span class="gal-count" id="galCount"></span></h2><button class="mini" id="galleryRefresh">REFRESH</button></div>
+    <div id="comfyView">
+    <div class="gal-folders" id="galFolders" title="Which folder to look at. NEWEST = your latest work from every folder."></div>
+    <div class="gal-tools">
+      <button class="mini danger" id="galDelete" disabled title="Send the checked files to the Recycle Bin">DELETE CHECKED</button>
+      <button class="mini" id="galOrganize" title="Move the checked files (or, if none are checked, all the loose ones) into a named folder">ORGANIZE TO FOLDER</button>
+      <button class="mini" id="galChoose" disabled title="Send the checked pictures straight to Claude. Anything you typed in the Claude box first (e.g. make them into videos) goes along with them">CHOOSE SELECTED</button>
+      <button class="mini" id="galNone" hidden title="Uncheck everything">UNCHECK ALL</button>
+      <span class="gal-hint">Click = view big · corner box = check · shift-click = check a whole run</span>
+    </div>
+    <div class="row gal-folder" id="galFolderRow" hidden>
+      <input id="galFolder" placeholder="Folder name, e.g. Halloween Party" maxlength="60">
+      <button class="go" id="galFolderGo">MOVE</button>
+      <button class="mini" id="galFolderCancel">CANCEL</button>
+    </div>
+    <div class="gallery" id="gallery"></div>
+    </div>
+  </section>
+
+  <!-- LAYOUT: place text, logos, outlines and tick boxes on a picture; DONE saves it and sends the numbers to Claude (layout-panel.js) -->
+  <section class="panel wide-panel" id="layoutPanel"><span class="plate">LAYOUT DECK 08</span>
+    <div class="panel-head"><h2 data-help="Drop a picture here (or OPEN IN LAYOUT in the gallery viewer, or ask Claude). Drag to move, corner square = size, round knob = tilt. Click a tick box to tick it. DONE saves the layout and sends it to Claude.">LAYOUT</h2>
+      <div class="head-tools">
+        <button class="mini" id="lyBig" title="Pop out bigger / back into the dashboard">&#x2922; POP OUT</button>
+      </div>
+    </div>
+    <div class="ly-note" id="lyNote"></div>
+    <div class="ly-bar">
+      <select id="lySize" title="Size first: the canvas the layout is made for">
+        <option value="picture">PICTURE SIZE</option><option value="8x10">8x10 POSTER</option><option value="4x6">4x6 CARD</option><option value="wall">WIDE BANNER 1800x840</option>
+      </select>
+      <button class="mini" id="lyPic" title="Pick a picture from this computer (or drag one onto the canvas)">PICTURE</button>
+      <button class="mini" id="lyText" title="Add a text layer">+ TEXT</button>
+      <button class="mini" id="lyLayer" title="New empty drawing layer (the pen draws on the selected drawing layer)">+ LAYER</button>
+      <button class="mini" id="lyPen" title="Pen: draw on the picture (click again to stop)">&#x270E; PEN</button>
+      <input type="color" id="lyPenColor" value="#ff2a2a" title="Pen color">
+      <label class="ly-snap" title="Pen size in pixels">SIZE <input type="number" id="lyPenSize" min="1" max="300" value="12" style="width:52px"></label>
+      <button class="mini" id="lyMark" title="Tick mode: every click on the picture drops a tick mark (click again to turn off)">&#x2714; MARK</button>
+      <button class="mini" id="lyUndo" title="Undo (Ctrl+Z)">&#x21B6;</button>
+      <button class="mini" id="lyDup" title="Duplicate the selected layer">DUPLICATE</button>
+      <button class="mini" id="lyDel"title="Delete the selected layer (Delete key)">&#x2715;</button>
+      <label class="ly-snap" title="Snap to center lines, screen seams and safe lines; tilt snaps to 15 degrees"><input type="checkbox" id="lySnap" checked> SNAP</label>
+      <select id="lySaved" title="Reopen a saved layout"><option value="">SAVED...</option></select>
+      <button class="go" id="lyDone" title="Save this layout and send the picture + exact numbers to Claude">DONE</button>
+    </div>
+    <div class="ly-work">
+      <div class="ly-stage" id="lyStage"><canvas id="lyCanvas"></canvas><div class="ly-empty" id="lyEmpty">DROP A PICTURE HERE<br><small>or press PICTURE, or OPEN IN LAYOUT in the gallery viewer</small></div></div>
+      <div class="ly-side">
+        <div class="ly-props" id="lyProps" hidden>
+          <textarea id="lyTextBox" rows="2" placeholder="Text"></textarea>
+          <div class="ly-row">
+            <label>SIZE <input type="number" id="lyFs" min="4" max="2000"></label>
+            <label>TILT <input type="number" id="lyRot" min="-180" max="180"></label>
+            <button class="mini" id="lyB" title="Bold"><b>B</b></button>
+            <button class="mini" id="lyI" title="Italic"><i>I</i></button>
+          </div>
+          <div class="ly-row">
+            <input type="color" id="lyColor" title="Color">
+            <button class="mini" id="lyDrop" title="Eyedropper: pick a color from the picture">&#x1F4A7;&#xFE0E;</button>
+            <button class="mini" id="lyFav" title="Save this color as a favorite">&#x2606;</button>
+            <span class="ly-favs" id="lyFavs"></span>
+          </div>
+        </div>
+        <ul class="ly-layers" id="lyLayers"></ul>
+      </div>
+    </div>
+    <input type="file" id="lyFile" accept="image/*" hidden>
+  </section>
+</main>
+
+<!-- Big viewer for the gallery: click a picture or video to open it here -->
+<div class="viewer" id="viewer" hidden>
+  <div class="vw-stage" id="vwStage"></div>
+  <button class="vw-nav vw-prev" id="vwPrev" title="Previous (left arrow)">&#x25C0;</button>
+  <button class="vw-nav vw-next" id="vwNext" title="Next (right arrow)">&#x25B6;</button>
+  <div class="vw-bar">
+    <span class="vw-name" id="vwName"></span>
+    <span class="vw-pos" id="vwPos"></span>
+    <button class="mini" id="vwCheck" title="Check / uncheck this one (C)">CHECK</button>
+    <button class="mini" id="vwLayout" title="Open this picture in the LAYOUT panel">OPEN IN LAYOUT</button>
+    <button class="mini" id="vwShow" title="Open Windows Explorer with this file highlighted">OPEN FOLDER</button>
+    <button class="mini" id="vwClose" title="Close (Esc)">CLOSE &#x2715;</button>
+  </div>
+</div>
+
+<div class="serverdown" id="serverDown" hidden>CENTAURI'S SERVER ISN'T ANSWERING. It restarts itself after a crash: give it a few seconds. If this stays, close this window and open Centauri again from the desktop icon.</div>
+<!-- LISTEN box: Claude lists audio files for you to hear (its "listen" tool); Z plays, ticks one, CHOOSE SELECTED (or NONE) -->
+<div class="panel listenbox" id="listenBox" hidden><span class="plate">AUDIO 09</span>
+  <div class="lb-head"><span class="lb-title">&#x1F3A7; LISTEN</span><button class="mini" id="listenClose" title="Close this list">&#x2715;</button></div>
+  <div class="lb-note" id="listenNote"></div>
+  <ul class="lb-rows" id="listenRows"></ul>
+  <div class="lb-btns">
+    <button class="go" id="listenTell" disabled title="Tell Claude which one you picked">CHOOSE SELECTED</button>
+    <button class="go" id="listenNone" title="None of these: ask Claude to make new ones">NONE</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<!-- Calendar alert: an hour before a timed item. Stays until OK. -->
+<div class="cal-alert" id="calAlert" hidden><span class="cal-alert-icon">&#x23F0;&#xFE0E;</span><span id="calAlertText"></span><button class="go" id="calAlertOk">OK</button></div>
+<!-- Silero speech detection (runs in the browser, stored locally in vendor/vad). Loaded by app.js only when the voice add-on is on. -->
+<script src="skin.js"></script>
+<script src="app.js"></script>
+<script src="layout-panel.js"></script>
+<script src="rec.js"></script>
+<script src="fold.js"></script>
+</body>
+</html>

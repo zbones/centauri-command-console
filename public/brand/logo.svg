@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Placeholder logo: a double star (Alpha Centauri) inside an orbit ring. Swap this file for your own. -->
+  <circle cx="128" cy="128" r="104" fill="none" stroke="#fff" stroke-width="14"/>
+  <circle cx="108" cy="140" r="46" fill="#fff"/>
+  <circle cx="176" cy="92" r="22" fill="#fff"/>
+</svg>

@@ -1,0 +1,14 @@
+{
+  "name": "centauri-command-console",
+  "version": "0.1.0",
+  "description": "A local dashboard for working with Claude Code and your notes: two chat panels, a notes folder, project cards, a calendar, a layout board, question pop-ups and a safe list. No add-on packages needed.",
+  "license": "MIT",
+  "private": true,
+  "main": "server.js",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "setup": "node setup.js",
+    "start": "node server.js",
+    "test": "node test-solid.js"
+  }
+}

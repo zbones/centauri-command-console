@@ -1,0 +1,16 @@
+{
+  "ownerName": "friend",
+  "port": 4747,
+  "vault": "C:\\Users\\you\\Documents\\Centauri Notes",
+  "vaultName": "Centauri Notes",
+  "backupsDir": "C:\\Users\\you\\Documents\\Centauri Backups",
+  "claudeExe": "C:\\Users\\you\\.local\\bin\\claude.exe",
+  "autoAllow": "careful",
+  "phoneEnabled": false,
+  "phonePairCode": "",
+  "phoneHosts": [],
+  "hermesEnabled": false,
+  "comfyEnabled": false,
+  "voiceEnabled": false,
+  "launchers": []
+}

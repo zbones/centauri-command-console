@@ -1,0 +1,10 @@
+# Your own settings and run-time data stay on your computer (never shared)
+config.json
+data/
+backups/
+node_modules/
+*.log
+*.log.err
+__pycache__/
+voice-venv/
+voices/
