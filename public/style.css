@@ -328,7 +328,7 @@ textarea:focus, input:focus { border-color: var(--cyan); box-shadow: 0 0 0 1px v
 .slot .inner { stroke-width: 2; opacity: .55; }
 .slot .echo { opacity: 0; }
 .slot .echo circle, .slot .echo polygon { stroke-width: 2; }
-/* YOU = Z's logo as blue neon: the white PNG is used as a stencil, filled with cyan, then glowed. */
+/* YOU = your logo as blue neon: the white PNG is used as a stencil, filled with cyan, then glowed. */
 /* No glow at rest so the logo's shape stays crisp; the glow lights only while your voice is actually coming in. */
 .slot.you { color: var(--cyan); opacity: calc(.55 + var(--breath, 0) * .2); }
 .logo-wrap {
