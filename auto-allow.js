@@ -13,21 +13,25 @@
 //   - shutting down / logging off, stopping Centauri itself (node), registry, services, firewall, disks
 //   - code hidden in base64 / -EncodedCommand, or a web download run straight away (curl | sh, iex irm)
 //   - sending email; places where keys and passwords live; LOCAL ONLY projects
-//   - writing into Windows / Program Files, or into .claude / .obsidian / .git / .ssh
+//   - writing into Windows / Program Files (Mac: /System, /Library, /Applications ...), or into .claude / .obsidian / .git / .ssh
+//   - Mac only: sudo, launchctl, diskutil and other system-changing commands
 //
 // CAREFUL (the default): the list above, plus the internet, other computers, installs,
 //   stopping programs, and writing outside the project folders all ask.
 'use strict';
 const OWNER = require('./owner.js');
-const path = require('path').win32;
+const WIN = process.platform === 'win32';
+const path = WIN ? require('path').win32 : require('path').posix;
+const SEP = WIN ? '\\' : '/';
 
 // Never auto-allowed, whatever the tool: places where keys and passwords live.
 // (secrets.js / test-secrets.js are Centauri's own code, so only secrets.json counts; secret-hook.js guards it too.)
 const SENSITIVE = /\.ssh\b|id_rsa|id_ed25519|\.env\b|credentials?\b|\.aws\b|\.gnupg|\.claude\.json|auth\.json|login data|cookies|secrets\.json|\.pem\b|\.key\b|passwords?\.(txt|json|csv|kdbx)|\bpasswd\b/i;
 // Folders that stay off-limits for writing, even inside the project folders.
 const PROTECTED = /(^|[\\/])\.(claude|obsidian|git|ssh)([\\/]|$)/i;
-// Windows' own folders: no writing there without asking (reading is fine).
-const SYSTEM = /^[a-z]:\\(windows|program files( \(x86\))?|programdata)(\\|$)/i;
+// The system's own folders: no writing there without asking (reading is fine).
+const SYSTEM = WIN ? /^[a-z]:\\(windows|program files( \(x86\))?|programdata)(\\|$)/i
+  : /^\/(system|library|applications|usr|bin|sbin|etc|private\/etc|opt|cores)(\/|$)/i;
 
 // Home network and this computer: not "the internet".
 const LOCAL_URL = /https?:\/\/(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i;
@@ -51,6 +55,9 @@ const ALWAYS = [
   /\b(shutdown|restart-computer|stop-computer|logoff)\b/i,
   /\b(taskkill|stop-process|kill|pkill|killall)\b[^;|&]*\bnode(\.exe)?\b/i,
   /\b(stop-service|set-service|remove-service|sc(\.exe)?\s+(stop|delete|config)|schtasks|bcdedit|diskpart|format-volume|netsh|setx|reg(\.exe)?\s+(add|delete|import))\b/i,
+  // Mac: admin rights, start-up services, disks, security and system settings
+  /(^|[\s;|&(`])(sudo|launchctl|diskutil|csrutil|spctl|pmset|systemsetup|networksetup|scutil|dscl|tmutil|trash)(?=$|[\s;|&)])/i,
+  /\bdefaults\s+(write|delete|import)\b|\bxattr\b[^;|&]*\s-[a-z]*d/i,
   /\b(set-executionpolicy|set-itemproperty|new-itemproperty|remove-itemproperty|set-netfirewall\w*|new-netfirewall\w*)\b/i,
   /(?<![-\w])(disable|enable)-[a-z]+/i,
   /\b(new-item|set-item|copy-item)\b[^;|]*\bhk(lm|cu|cr|u):|\bregistry::/i,   // reading the registry is fine, changing it asks
@@ -72,7 +79,7 @@ const ALWAYS = [
 const CAREFUL = [
   // installing
   /\b(npm|pnpm|yarn)\s+(i|install|add|remove|uninstall|update|ci)\b/i, /\bnpx\b/i,
-  /\b(pip3?|uv|conda)\s+(install|uninstall)\b/i, /\b(winget|choco|scoop|msiexec)\b/i,
+  /\b(pip3?|uv|conda)\s+(install|uninstall)\b/i, /\b(winget|choco|scoop|msiexec|brew|softwareupdate)\b|\binstaller\s+-pkg\b/i,
   /\b(install-module|install-package|uninstall-package|add-appxpackage|remove-appxpackage)\b/i,
   // the internet and other computers
   /\b(ssh|scp|sftp|ftp|rsync|telnet|nc|ncat)(\.exe)?\b/i,
@@ -91,19 +98,21 @@ const CAREFUL = [
 // Other tools (browser, docs ...) at the LOOSE level: fine unless the tool's name is about money or deleting.
 const RISKY_TOOL_NAME = /(delete|remove|purchase|buy|pay|checkout|billing|subscri|deploy|terminate|publish|send_?mail|send_?email)/i;
 
-// A path as Windows sees it, or null when it can't be known.
+// A path as this computer sees it, or null when it can't be known.
 function resolvePath(p, cwd) {
   if (!p || /[$%~]/.test(p)) return null;
+  if (!WIN) return path.isAbsolute(p) ? path.resolve(p) : (cwd ? path.resolve(cwd, p) : null);
   const m = p.match(/^\/([A-Za-z])(\/.*)?$/);                 // Git Bash: /c/Users/... -> C:/Users/...
   if (m) p = `${m[1].toUpperCase()}:${m[2] || '/'}`;
   if (/^[A-Za-z]:/.test(p)) return path.resolve(p);
   if (/^[\\/]/.test(p)) return null;
   return cwd ? path.resolve(cwd, p) : null;
 }
+// Lower-case compare: Windows and the Mac's usual disk both ignore upper/lower case in names.
 function inRoots(full, roots) {
   if (!full || PROTECTED.test(full)) return false;
   const f = full.toLowerCase();
-  return roots.some(r => { const b = path.resolve(r).toLowerCase(); return f === b || f.startsWith(b.endsWith('\\') ? b : b + '\\'); });
+  return roots.some(r => { const b = path.resolve(r).toLowerCase(); return f === b || f.startsWith(b.endsWith(SEP) ? b : b + SEP); });
 }
 const hits = (list, c) => list.some(r => (typeof r === 'function' ? r(c) : r.test(c)));
 

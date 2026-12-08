@@ -105,7 +105,7 @@ async function part2() {
     check('FORGET deletes it', !S.load()['test-pin']);
   } catch (e) { ok = false; console.log('FAIL  ' + e.message); }
   try { keeper.kill(); } catch {}
-  spawn('taskkill.exe', ['/PID', String(keeper.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => {});
+  require('./platform.js').killTree(keeper);
 }
 
 (async () => {

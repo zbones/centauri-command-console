@@ -1,6 +1,6 @@
 # Setting up Centauri Command Console (for Claude)
 
-The person who gave you this folder wants it running on their Windows PC. They may be new to AI tools: explain in plain English, one step at a time, and don't paste walls of text.
+The person who gave you this folder wants it running on their Windows PC or Mac (check which with `node -p process.platform`: `win32` = Windows, `darwin` = Mac). They may be new to AI tools: explain in plain English, one step at a time, and don't paste walls of text.
 When they say "set this up for me", do these steps in order.
 
 1. **Check Node.** Run `node --version`. It must be 22.5 or newer. If it is missing or old, tell them to install the LTS version from https://nodejs.org and come back. (Centauri has no add-on packages, so there is no `npm install`.)
@@ -9,10 +9,11 @@ When they say "set this up for me", do these steps in order.
    ```
    node setup.js --yes --name "Sam" --vault "C:\Users\Sam\Documents\Centauri Notes" --backups "C:\Users\Sam\Documents\Centauri Backups" --safe careful --phone no
    ```
+   On a Mac the folders look like `"/Users/sam/Documents/Centauri Notes"`.
    - **Default to "careful".** Only use "loose" if they clearly choose it after you explain: loose lets Claude install things, use the internet and write files almost anywhere without a pop-up.
    - Leave the phone page **off** unless they ask. If they turn it on, tell them the pairing code Setup prints, and that it only works through their own Tailscale network.
 4. **Run the self-test:** `node test-solid.js`. It starts a second copy on a spare port. Report the result honestly, including failures.
-5. **Start it:** `Start Centauri.cmd` (or `node server.js` for the hidden server plus opening http://127.0.0.1:4747).
+5. **Start it:** Windows: `Start Centauri.cmd`. Mac: `"./Start Centauri.command"` (if Finder blocks a double-click, they right-click it → Open → Open, once). Or `node server.js` for the hidden server plus opening http://127.0.0.1:4747.
 6. **Tell them what they see:** the two chat panels, the NOTE BOX, PROJECTS, CALENDAR, LAYOUT, the SYSTEMS panel and the RESTART button. `README.md` explains each.
 
 ## Rules while setting up

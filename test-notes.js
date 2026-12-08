@@ -72,7 +72,7 @@ async function job(message, onStatus = () => {}, mode = 'talk') {
     check('nothing left over', r2 && Array.isArray(r2.leftover) && r2.leftover.length === 0);
   } catch (e) { ok = false; console.log('FAIL  ' + e.message); }
   try { keeper.kill(); } catch {}
-  spawn('taskkill.exe', ['/PID', String(keeper.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => {});
+  require('./platform.js').killTree(keeper);
   console.log(ok ? '\nALL PASSED' : '\nSOME FAILED');
   setTimeout(() => process.exit(ok ? 0 : 1), 500);
 })();

@@ -1,5 +1,5 @@
 // Centauri Setup: asks a few plain questions and writes config.json (this computer's own settings).
-// Run it with Setup.cmd (double-click), or:  node setup.js
+// Run it with Setup.cmd (Windows) or Setup.command (Mac) by double-clicking, or:  node setup.js
 // Run it again any time to change your answers. Nothing here installs anything or touches the internet.
 //
 // For testing or scripts, every question has a flag:
@@ -28,11 +28,16 @@ const ask = (q, def) => new Promise(resolve => {
 });
 const say = (...a) => console.log(...a);
 
+const WIN = process.platform === 'win32';
+const START_FILE = WIN ? 'Start Centauri.cmd' : 'Start Centauri.command';
+
 function findClaude() {
   const home = os.homedir();
-  const tries = [path.join(home, '.local', 'bin', 'claude.exe'), path.join(home, 'AppData', 'Roaming', 'npm', 'claude.cmd'), path.join(home, 'AppData', 'Local', 'Programs', 'claude', 'claude.exe')];
+  const tries = WIN
+    ? [path.join(home, '.local', 'bin', 'claude.exe'), path.join(home, 'AppData', 'Roaming', 'npm', 'claude.cmd'), path.join(home, 'AppData', 'Local', 'Programs', 'claude', 'claude.exe')]
+    : [path.join(home, '.local', 'bin', 'claude'), path.join(home, '.claude', 'local', 'claude'), '/opt/homebrew/bin/claude', '/usr/local/bin/claude'];
   for (const t of tries) if (fs.existsSync(t)) return t;
-  try { return execFileSync('where', ['claude'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(/\r?\n/).find(Boolean) || ''; } catch { return ''; }
+  try { return execFileSync(WIN ? 'where' : 'which', ['claude'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(/\r?\n/).find(Boolean) || ''; } catch { return ''; }
 }
 
 function copyDir(from, to) {
@@ -115,7 +120,7 @@ function copyDir(from, to) {
     say('  Type it on your phone the first time it asks. It is also saved in config.json. Keep it to yourself.');
   }
   say('');
-  say('  Next: double-click "Start Centauri.cmd".');
+  say(`  Next: double-click "${START_FILE}".`);
   say('');
   if (rl) rl.close();
 })().catch(e => { console.error('Setup problem:', e.message); process.exit(1); });

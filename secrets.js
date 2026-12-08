@@ -30,10 +30,12 @@ function save(all, file = FILE) {
   fs.renameSync(tmp, file);
   lockFile(file);
 }
-// Windows' own file protection: only your Windows account may open the saved secrets (other accounts on the PC are
+// The system's own file protection: only your account may open the saved secrets (other accounts on the computer are
 // locked out; an administrator still can). Not encryption. Best effort: if it fails, the file is still saved.
+// Windows: icacls. Mac: owner-only file permissions (600).
 function lockFile(file) {
-  if (process.platform !== 'win32' || !process.env.USERNAME) return;
+  if (process.platform !== 'win32') { try { fs.chmodSync(file, 0o600); } catch {} return; }
+  if (!process.env.USERNAME) return;
   try { execFileSync('icacls', [file, '/inheritance:r', '/grant:r', `${process.env.USERNAME}:F`], { stdio: 'ignore', windowsHide: true, timeout: 10000 }); } catch {}
 }
 

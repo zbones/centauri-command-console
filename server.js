@@ -9,6 +9,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
+const PLATFORM = require('./platform.js');        // the few things done differently on Windows and on a Mac
 
 // ---------------------------------------------------------------- Keeper (crash protection + RESTART button)
 // "node server.js" first starts as a small keeper, which runs the real server as a child and watches it:
@@ -27,7 +28,7 @@ if (!process.env.CENTAURI_CHILD) {
       if (code === 0 || code === 76) return process.exit(0);          // stopped on purpose, or another Centauri already runs
       crashes = crashes.filter(t => Date.now() - t < 60000);
       crashes.push(Date.now());
-      if (crashes.length > 5) { console.log(stamp(), 'KEEPER: the server keeps stopping; giving up. Ask Claude to read data\\server.log.'); return process.exit(1); }
+      if (crashes.length > 5) { console.log(stamp(), 'KEEPER: the server keeps stopping; giving up. Ask Claude to read data/server.log.'); return process.exit(1); }
       console.log(stamp(), `KEEPER: the server stopped unexpectedly (code ${code}); starting it again`);
       setTimeout(start, 1000);
     });
@@ -38,10 +39,10 @@ if (!process.env.CENTAURI_CHILD) {
 process.on('disconnect', () => process.exit(0));      // the keeper was ended (Task Manager): don't linger without it
 
 const ROOT = __dirname;
-// config.json is this computer's own settings (not in git). Setup makes it (Setup.cmd, or: node setup.js).
+// config.json is this computer's own settings (not in git). Setup makes it (Setup.cmd / Setup.command, or: node setup.js).
 // Without it Centauri has nothing to start from, so it says so and stops.
 if (!fs.existsSync(path.join(ROOT, 'config.json'))) {
-  console.log('Centauri is not set up yet. Run Setup.cmd (or: node setup.js) first.');
+  console.log(`Centauri is not set up yet. Run ${PLATFORM.IS_WIN ? 'Setup.cmd' : 'Setup.command'} (or: node setup.js) first.`);
   process.exit(76);
 }
 const CFG = Object.assign({
@@ -124,10 +125,8 @@ function hermesAuth() {
   try { return { Authorization: `Bearer ${hermesKey()}` }; } catch { return {}; }
 }
 
-function openTarget(target) {
-  // explorer.exe opens files, folders, .lnk shortcuts and URLs (including obsidian://).
-  spawn('explorer.exe', [target], { detached: true, stdio: 'ignore' }).unref();
-}
+// Opens files, folders, shortcuts and URLs (including obsidian://): Explorer on Windows, "open" on a Mac.
+const openTarget = PLATFORM.openTarget;
 
 function obsidianUri(relPath) {
   return `obsidian://open?vault=${encodeURIComponent(CFG.vaultName)}&file=${encodeURIComponent(relPath.replace(/\\/g, '/'))}`;
@@ -212,7 +211,7 @@ async function stopHermesGateway() {
   let pid = 0;
   try { pid = JSON.parse(fs.readFileSync(path.join(CFG.hermesHome, 'gateway.pid'), 'utf8')).pid; } catch {}
   if (!pid) throw new Error('Could not stop Hermes to switch modes. End Hermes in Task Manager and try again.');
-  const name = await new Promise(res => execFile('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { windowsHide: true }, (e, out) => res(String(out || ''))));
+  const name = await PLATFORM.processName(pid);
   if (!/python|hermes/i.test(name)) throw new Error('Could not stop Hermes to switch modes. End Hermes in Task Manager and try again.');
   try { process.kill(pid); } catch {}
   for (let i = 0; i < 20 && await reachable(api, 1000, hermesAuth()); i++) await sleep(500);
@@ -747,10 +746,7 @@ async function claudeStream(body, res) {
 }
 // The Claude job running right now, so STOP can end it.
 let claudeJob = null;
-function killTree(child) {
-  try { spawn('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => {}); } catch {}
-  try { child.kill(); } catch {}
-}
+const killTree = PLATFORM.killTree;
 function stopClaudeJob() {
   if (!claudeJob) return 'Claude isn\'t working on a job right now.';
   claudeJob.stopped = true;
@@ -1506,15 +1502,8 @@ async function dailyNote() {
 
 // ---------------------------------------------------------------- Backup
 
-function runBackup() {
-  return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'backup-vault.ps1'),
-      '-Vault', CFG.vault, '-Dest', CFG.backupsDir, '-Prefix', VAULT_SLUG + '-vault'], { windowsHide: true, timeout: 120000 }, (e, stdout) => {
-      const text = String(stdout || '').trim();
-      if (e || /FAILED/.test(text)) reject(new Error(text || (e && e.message) || 'Backup failed'));
-      else resolve(text);
-    });
-  });
+function runBackup() {      // Windows: backup-vault.ps1; Mac: the built-in zip program (see platform.js)
+  return PLATFORM.zipFolder({ vault: CFG.vault, dest: CFG.backupsDir, prefix: VAULT_SLUG + '-vault', psScript: path.join(ROOT, 'backup-vault.ps1') });
 }
 
 async function lastBackup() {
@@ -1679,7 +1668,7 @@ async function startFreellm() {
 }
 function stopFreellm() {
   return new Promise(resolve => {
-    execFile('taskkill.exe', ['/IM', 'FreeLLMAPI.exe', '/T', '/F'], { windowsHide: true, timeout: 20000 }, async e => {
+    PLATFORM.killByName('FreeLLMAPI', async e => {
       for (let i = 0; i < 10 && await freellmUp(); i++) await sleep(500);
       if (await freellmUp()) return resolve('Couldn\'t close FreeLLMAPI. Close it from its tray icon.');
       resolve(e ? 'FreeLLMAPI wasn\'t running.' : 'FreeLLMAPI closed. Hermes\'s big jobs won\'t work until you flip it back up (or turn PRIVATE on).');
@@ -1787,6 +1776,7 @@ async function freeGpu() {
 async function startComfy() {
   if (!COMFY_ON) return 'ComfyUI is switched off on this computer (comfyEnabled in config.json).';
   if (await reachable(CFG.comfyUrl)) { openTarget(CFG.comfyUrl); return 'ComfyUI was already running — opened it.'; }
+  if (!PLATFORM.IS_WIN) return 'The COMFYUI switch only starts ComfyUI on Windows. On this computer, start ComfyUI yourself; the gallery and COMFY light still work.';
   const n = await freeGpu().catch(() => 0);
   spawn('cmd.exe', ['/c', 'start', 'ComfyUI', '/D', CFG.comfyDir, CFG.comfyStart], { detached: true, stdio: 'ignore' }).unref();
   return `Freed the GPU (${n} model${n === 1 ? '' : 's'} unloaded) and started ComfyUI. Its window will open shortly.`;
@@ -1796,6 +1786,7 @@ async function startComfy() {
 // Only touches the python that runs main.py from the ComfyUI folder, plus its cmd window.
 function stopComfy() {
   if (!COMFY_ON) return Promise.resolve('ComfyUI is switched off on this computer.');
+  if (!PLATFORM.IS_WIN) return Promise.resolve('The COMFYUI switch only closes ComfyUI on Windows. On this computer, close ComfyUI\'s own window.');
   const ps = `$dir = $env:COMFY_DIR
 $p = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -like '*main.py*' -and (($_.ExecutablePath -like ($dir + '\\*')) -or ($_.CommandLine -like ('*' + $dir + '*'))) })
 foreach ($x in $p) {
@@ -1863,10 +1854,9 @@ function galleryFile(rel) {
   if (!MEDIA_RE.test(full) || !fs.existsSync(full)) throw new Error('File not found');
   return full;
 }
-// Open Windows Explorer with the file highlighted.
+// Open the folder (Explorer / Finder) with the file highlighted.
 function showInFolder(rel) {
-  const full = galleryFile(rel);
-  spawn('explorer.exe', [`/select,"${full}"`], { detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref();
+  PLATFORM.revealFile(galleryFile(rel));
   return { ok: true };
 }
 // Videos need "range" requests so you can skip around in them.
@@ -1887,18 +1877,8 @@ async function serveMedia(req, res, file) {
   fs.createReadStream(file, { start, end }).pipe(res);
 }
 
-// Send files to the Windows Recycle Bin (not a permanent delete). Paths go in through an
-// environment variable so no file name can ever be read as a command.
-function recycle(files) {
-  const script = "$ErrorActionPreference='Stop'; Add-Type -AssemblyName Microsoft.VisualBasic; " +
-    "foreach ($f in ($env:CENTAURI_FILES | ConvertFrom-Json)) { " +
-    "[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($f, 'OnlyErrorDialogs', 'SendToRecycleBin') }";
-  return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script],
-      { windowsHide: true, timeout: 60000, env: { ...process.env, CENTAURI_FILES: JSON.stringify(files) } },
-      (e, _o, err) => e ? reject(new Error(String(err || e.message).trim().slice(0, 300))) : resolve());
-  });
-}
+// Send files to the Recycle Bin / Trash (not a permanent delete). See platform.js.
+const recycle = PLATFORM.moveToTrash;
 async function galleryDelete(rels) {
   const files = [];
   for (const r of rels || []) { try { files.push(galleryFile(r)); } catch {} }
@@ -1937,7 +1917,7 @@ async function galleryOrganize(name, rels) {
 const PERM_FILE = () => path.join(os.homedir(), '.claude', 'settings.json');
 const PERM_LOCAL = () => path.join(VAULT, '.claude', 'settings.local.json');
 const PERM_REQ = () => path.join(VAULT, 'Reference', 'claude-permission-requests.json');
-const RULE_RE = /^(?:(?:Bash|PowerShell|Read|Edit|Write|WebFetch|WebSearch|Glob|Grep)(?:\([^\n]{1,400}\))?|mcp__[\w-]+|dir:[A-Za-z]:\\[^\n]{1,250})$/;
+const RULE_RE = /^(?:(?:Bash|PowerShell|Read|Edit|Write|WebFetch|WebSearch|Glob|Grep)(?:\([^\n]{1,400}\))?|mcp__[\w-]+|dir:(?:[A-Za-z]:\\|\/)[^\n]{1,250})$/;     // dir:C:\... (Windows) or dir:/Users/... (Mac)
 async function readJsonFile(file) {
   try { return JSON.parse((await fsp.readFile(file, 'utf8')).replace(/^﻿/, '')); }
   catch (e) { if (e.code === 'ENOENT') return {}; throw new Error(`${path.basename(file)} is not valid; fix it by hand first`); }

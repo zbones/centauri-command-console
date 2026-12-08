@@ -2,7 +2,8 @@
 // On:  starts a screen + mic recording (ffmpeg: main screen, full size, the laptop mic) and tells the
 //      screen to hide private things (business names, people, paths, home IPs, emails, keys).
 //      Claude also gets a note to leave private details out of its replies.
-// Off: stops the recording cleanly. The video lands in Desktop\Claude\Recordings.
+// Off: stops the recording cleanly. The video lands in Desktop/Claude/Recordings.
+// Windows and Mac both work; each needs ffmpeg installed (Mac: brew install ffmpeg).
 // Recording first goes to .mkv (safe even if the laptop crashes), then is copied to .mp4 at the end.
 // What gets hidden is set in data/rec-mask.json (made the first time REC is used).
 'use strict';
@@ -46,17 +47,30 @@ module.exports = function makeRec({ DATA, log, ffmpeg = 'ffmpeg', micDevice = ''
     };
   }
 
-  // Which mic: the one named in config.json (micName) if it's plugged in, else the first one Windows lists.
+  const MAC = process.platform === 'darwin';
+
+  // Which mic: the one named in config.json (micName) if it's plugged in, else the first one the computer lists.
+  // Mac: also finds the number of the main screen ("Capture screen 0"). Mac asks once to allow screen recording + mic.
   function pickMic() {
     return new Promise(resolve => {
-      const p = spawn(ffmpeg, ['-hide_banner', '-list_devices', 'true', '-f', 'dshow', '-i', 'dummy'], { windowsHide: true });
+      const p = MAC
+        ? spawn(ffmpeg, ['-hide_banner', '-f', 'avfoundation', '-list_devices', 'true', '-i', ''])
+        : spawn(ffmpeg, ['-hide_banner', '-list_devices', 'true', '-f', 'dshow', '-i', 'dummy'], { windowsHide: true });
       let out = '';
       p.stderr.on('data', d => { out += d; });
-      p.on('error', () => resolve(''));
+      p.on('error', () => resolve(MAC ? { mic: '', micIdx: '', screenIdx: '' } : ''));
       p.on('close', () => {
-        const mics = [...out.matchAll(/"([^"]+)" \(audio\)/g)].map(m => m[1]);
         const want = String(micDevice || '').toLowerCase();
-        resolve((want && mics.find(m => m.toLowerCase().includes(want))) || mics[0] || '');
+        if (!MAC) {
+          const mics = [...out.matchAll(/"([^"]+)" \(audio\)/g)].map(m => m[1]);
+          return resolve((want && mics.find(m => m.toLowerCase().includes(want))) || mics[0] || '');
+        }
+        const [vid, aud = ''] = out.split(/AVFoundation audio devices:/);
+        const list = s => [...s.matchAll(/\[(\d+)\] (.+)/g)].map(m => ({ idx: m[1], name: m[2].trim() })).filter(d => !/^AVFoundation/.test(d.name));
+        const screen = list(vid).find(d => /^Capture screen 0/i.test(d.name)) || list(vid).find(d => /^Capture screen/i.test(d.name));
+        const mics = list(aud);
+        const mic = (want && mics.find(m => m.name.toLowerCase().includes(want))) || mics[0];
+        resolve({ mic: mic ? mic.name : '', micIdx: mic ? mic.idx : '', screenIdx: screen ? screen.idx : '' });
       });
     });
   }
@@ -69,14 +83,22 @@ module.exports = function makeRec({ DATA, log, ffmpeg = 'ffmpeg', micDevice = ''
   async function start() {
     if (child) return status();
     fs.mkdirSync(OUT_DIR, { recursive: true });
-    const mic = await pickMic();
+    const picked = await pickMic();
+    const mic = MAC ? picked.mic : picked;
     const file = path.join(OUT_DIR, `Centauri REC ${stamp()}.mkv`);
-    // ddagrab = Windows' own screen copy (fast, full size); output 0 = the main screen only,
-    // so a teleprompter on a second screen stays out of the video.
-    const args = ['-hide_banner', '-loglevel', 'error', '-y',
-      '-f', 'lavfi', '-i', 'ddagrab=output_idx=0:framerate=30,hwdownload,format=bgra'];
-    if (mic) args.push('-f', 'dshow', '-i', `audio=${mic}`);
-    args.push('-c:v', 'h264_nvenc', '-cq', '23', '-pix_fmt', 'yuv420p');
+    const args = ['-hide_banner', '-loglevel', 'error', '-y'];
+    if (MAC) {
+      // avfoundation = the Mac's own screen + mic capture; the main screen only. VideoToolbox = the Mac's video chip.
+      if (picked.screenIdx === '') { lastError = 'No screen found to record. Check that ffmpeg is installed and allowed to record the screen.'; return status(); }
+      args.push('-f', 'avfoundation', '-capture_cursor', '1', '-framerate', '30', '-i', `${picked.screenIdx}:${picked.micIdx === '' ? 'none' : picked.micIdx}`);
+      args.push('-c:v', 'h264_videotoolbox', '-b:v', '8M', '-pix_fmt', 'yuv420p');
+    } else {
+      // ddagrab = Windows' own screen copy (fast, full size); output 0 = the main screen only,
+      // so a teleprompter on a second screen stays out of the video.
+      args.push('-f', 'lavfi', '-i', 'ddagrab=output_idx=0:framerate=30,hwdownload,format=bgra');
+      if (mic) args.push('-f', 'dshow', '-i', `audio=${mic}`);
+      args.push('-c:v', 'h264_nvenc', '-cq', '23', '-pix_fmt', 'yuv420p');
+    }
     if (mic) args.push('-c:a', 'aac', '-b:a', '160k');
     args.push(file);
     lastError = '';

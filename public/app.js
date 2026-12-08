@@ -2410,7 +2410,7 @@ $('#galDelete').onclick = async () => {
   try {
     const r = await api('/api/gallery/delete', { body: { rels: [...galSel] } });
     galSel.clear(); galAnchor = null;
-    toast(`Moved ${plural(r.deleted, 'file').toLowerCase()} to the Recycle Bin.`);
+    toast(`Moved ${plural(r.deleted, 'file').toLowerCase()} to the Recycle Bin (Mac: Trash).`);
   } catch (e) { toast(`Delete: ${e.message}`, true); }
   loadGallery();
 };
