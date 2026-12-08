@@ -3,304 +3,439 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d0b">
+<meta name="theme-color" content="#12140f">
 <title>Centauri</title>
 <link rel="manifest" href="phone.webmanifest">
 <link rel="icon" href="brand/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-  /* Same '80s ship-console look as the laptop dashboard: green phosphor = Hermes, amber phosphor = Claude. */
-  :root { --bg:#0b0d0b; --bg2:#151815; --panel:rgba(22,25,22,.94); --green:#62f59a; --orange:#ff9a3c; --amber:#ffc23d; --red:#ff4b3a;
-          --text:#d4e2cf; --dim:#7d8877; --line:rgba(98,245,154,.3); --steel:#3a4038;
-          --glow-g:0 0 6px rgba(98,245,154,.8),0 0 18px rgba(98,245,154,.35); --glow-o:0 0 6px rgba(255,154,60,.8),0 0 18px rgba(255,154,60,.35);
-          --head:'Barlow Condensed','Arial Narrow',sans-serif; --mono:'Share Tech Mono',Consolas,monospace; --cut:12px; }
+  /* NOSTROMO livery for the phone (2026-12-08): the same worn 1979 ship console as the laptop dashboard.
+     Olive paint, black crinkle bays, bakelite keys, brushed name plates, CRT strips, jewel lamps.
+     Colors: cream = plain backlight. Green = on / OK / Hermes, amber = attention / Claude, red = danger.
+     Textures come from skins/nostromo/tex/ (same files as the laptop skin). Every texture has a plain color
+     behind it, so the page still reads fine if a picture doesn't load (old copy on Rylos, no signal).
+     This is only the look: the script at the bottom does the same work as before. */
+  :root { --bg:#0b0d0b; --green:#62f59a; --orange:#ff9a3c; --amber:#ffc23d; --red:#ff4b3a; --blue:#8fc8e8;
+          --text:#d4e2cf; --dim:#9a9e8c; --steel:#3a4038; --cream:#f6e9c6;
+          --backlight:0 0 3px rgba(255,214,150,.8),0 0 9px rgba(255,170,80,.4),0 -1px 0 rgba(0,0,0,.9);
+          --screw:radial-gradient(circle at 40% 35%,#d2d5cc 0,#74786f 42%,#23251f 68%,transparent 72%);
+          --lit:98,245,154;
+          --key:linear-gradient(to bottom,rgba(255,255,255,.12),rgba(0,0,0,.28)),url(skins/nostromo/tex/key-bakelite.jpg) center / 100% 100% #2b2d27;
+          --key-up:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -3px 0 rgba(0,0,0,.5),0 3px 0 #050505,0 5px 5px rgba(0,0,0,.7);
+          --key-down:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(0,0,0,.5),0 0 0 #050505,0 1px 2px rgba(0,0,0,.7);
+          --bay:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.5)),url(skins/nostromo/tex/crinkle-black.jpg) center / 340px #0c0d0b;
+          --plate:linear-gradient(rgba(24,26,20,.64),rgba(13,14,11,.82)),url(skins/nostromo/tex/plate-brushed.jpg) center / 260px auto #2a2c25;
+          --strip:linear-gradient(rgba(10,12,8,.5),rgba(5,6,4,.74)),url(skins/nostromo/tex/panel-small.jpg) center 32% / cover #1b1e19;
+          --frame:0 0 0 2px #000,0 0 0 5px #3a3d37,0 -1px 0 5px #54584f,0 0 0 6px #000,0 3px 5px 6px rgba(0,0,0,.5);
+          --head:'Barlow Condensed','Arial Narrow',sans-serif; --mono:'Share Tech Mono',Consolas,monospace; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  html { background:#191c16; }
   html,body { margin:0; min-height:100%; }
-  body { background:radial-gradient(ellipse at 50% 0%,#1c1f1b 0%,var(--bg2) 40%,var(--bg) 100%); background-attachment:fixed; color:var(--text);
-         font-family:var(--mono); font-size:18px; padding:14px 14px 40px; }
+  body { color:var(--text); font-family:var(--mono); font-size:17px; padding:0 12px calc(40px + env(safe-area-inset-bottom)); overflow-x:hidden; }
+  /* the painted hull behind everything: olive paint with a little rust */
+  body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+                 background:linear-gradient(rgba(12,14,9,.52),rgba(8,9,6,.72)),url(skins/nostromo/tex/grime-rust.jpg) center top / 100% 100%,url(skins/nostromo/tex/panel-main.jpg) center / cover #23261f;
+                 background-blend-mode:normal,multiply,normal; }
   body::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:50;
-                background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.18) 2px 3px); }
+                background:repeating-linear-gradient(to bottom,transparent 0 2px,rgba(0,0,0,.10) 2px 3px); }
   .screen { display:flex; flex-direction:column; gap:14px; }
-  .screen[hidden] { display:none; }
-  button { font-family:var(--head); font-weight:700; letter-spacing:2px; text-transform:uppercase; cursor:pointer; }
-  /* the cut-corner metal plate used everywhere */
-  .plate { background:var(--panel); border:1px solid var(--steel);
-           clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut))); }
+  button { font-family:var(--head); font-weight:700; letter-spacing:2px; text-transform:uppercase; cursor:pointer; touch-action:manipulation; margin:0; }
+  @keyframes blink { 50% { opacity:.3; } }
+  @keyframes breathe { 50% { opacity:.4; } }
+  @keyframes cursor { 50% { opacity:0; } }
+  @keyframes pulse { 50% { filter:brightness(1.45); } }
 
-  /* top bar: name + lamps */
-  .top { display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:2px solid var(--orange); }
-  h1 { font-family:var(--head); font-weight:700; font-size:26px; letter-spacing:6px; margin:0; color:var(--orange); text-shadow:var(--glow-o); flex:1; }
-  .lamps { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 10px; font-size:12px; color:var(--dim); }
-  /* SEND TO on the left, status lamps on the right of the same line */
-  .label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:-6px; }
-  .label-row .label { margin-bottom:0; }
-  .top h1 { min-width:0; }
-  .lists button, .modes button, .nav button { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-  @media (max-width:380px) { h1 { font-size:22px; letter-spacing:3px; } .modes button { font-size:14px; letter-spacing:1px; } }
-  .lamp { display:flex; align-items:center; gap:4px; }
-  .lamp i { width:10px; height:10px; border-radius:50%; background:#333; display:inline-block; }
-  .lamp.on i { background:var(--green); box-shadow:var(--glow-g); }
-  .lamp.busy i { background:var(--orange); box-shadow:var(--glow-o); animation:blink 1s infinite; }
-  .lamp.off i { background:var(--red); }
-  #silence { font-size:12px; padding:4px 8px; background:transparent; color:var(--dim); border:1px solid #5a5f57; letter-spacing:1px; }
-  #silence.lit { background:var(--red); border-color:var(--red); color:#fff; box-shadow:0 0 12px var(--red); }
-  @keyframes blink { 50% { opacity:.35; } }
-  #warn { color:var(--red); font-size:15px; padding:8px 12px; border-left:4px solid var(--red); }
-  #warn[hidden] { display:none; }
+  /* ---------- KEYS: bakelite, cream backlight. Pressed = goes down. ON = stays down and lights up. ---------- */
+  .k, #lvMic, .modes button, .lists button, .nav button, .lt-seg button, .lt-grid button, .cal-nav button, .card button, .job button, .cal-items button, .code button, .ask .btns button, .undo, label.speak span {
+    position:relative; background:var(--key); border:1px solid #000; border-radius:5px; box-shadow:var(--key-up);
+    color:var(--cream); text-shadow:0 0 3px rgba(255,200,120,.7); transition:transform .05s,box-shadow .05s,filter .15s; }
+  .k:active, #lvMic:active, .modes button:active, .lists button:active, .nav button:active, .lt-seg button:active, .lt-grid button:active, .cal-nav button:active, .card button:active, .job button:active, .cal-items button:active, .code button:active, .ask .btns button:active, .undo:active { transform:translateY(3px); filter:brightness(.92); box-shadow:var(--key-down); }
+  button:focus-visible { outline:2px solid var(--cream); outline-offset:2px; }
+  button:disabled { opacity:.45; }
+  /* a key that is ON */
+  .modes button.on, .lt-seg button.on, #awake.lit, #silence.lit, label.speak input:checked + span {
+    transform:translateY(2px); color:#fbfff6; text-shadow:0 0 4px rgba(var(--lit),1),0 0 9px rgba(var(--lit),.7);
+    background:radial-gradient(ellipse at 50% 55%,rgba(var(--lit),.52),rgba(var(--lit),.15) 78%),url(skins/nostromo/tex/key-bakelite.jpg) center / 100% 100% #2b2d27;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,0,.4),0 1px 0 #050505,0 0 12px rgba(var(--lit),.45); }
+  /* the lamp slit on top of keys that can be ON */
+  .modes button::before, #awake::before, label.speak span::before { content:''; position:absolute; top:6px; left:50%; width:26px; height:4px; margin-left:-13px; border-radius:2px;
+    background:#2b2112; box-shadow:0 0 0 1px #000,inset 0 1px 1px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.12); }
+  .modes button.on::before, #awake.lit::before, label.speak input:checked + span::before { background:#eafff0; box-shadow:0 0 0 1px #000,0 0 7px 2px rgba(var(--lit),.85); }
+  /* the big lit keys (TRANSMIT, APPEND...): colored light behind the whole cap */
+  .go { --go:98,245,154; color:#0b0d0b; text-shadow:none; border:1px solid #000; border-radius:5px;
+        background:linear-gradient(to bottom,rgba(255,255,255,.32),rgba(255,255,255,0) 42%,rgba(0,0,0,.30)),rgb(var(--go));
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.30),0 3px 0 #050505,0 4px 6px rgba(0,0,0,.6),0 0 12px rgba(var(--go),.3);
+        transition:transform .05s,filter .15s; }
+  .go:not(:disabled):active { transform:translateY(3px); box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 #050505,0 0 10px rgba(var(--go),.3); }
+  .go.amber { --go:255,194,61; } .go.orange { --go:255,154,60; }
+  .go.red { --go:226,58,40; color:#fff; text-shadow:0 1px 2px #2b0a02; }
+  /* danger keys: bakelite with red lettering */
+  .danger, .job button, .cal-items button { color:#ff9a8a; text-shadow:0 0 4px rgba(255,60,40,.75); }
+
+  /* ---------- BAYS (black crinkle, keys sit in them), NAME PLATES, CRT STRIPS ---------- */
+  .bay { padding:8px 8px 11px; background:var(--bay); border:1px solid #000; border-radius:3px;
+         box-shadow:inset 0 2px 7px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.10); }
+  .label { align-self:flex-start; margin-bottom:-6px; padding:4px 15px 3px 18px; font:700 13px/1.25 var(--head); letter-spacing:4px;
+           color:var(--cream); text-shadow:var(--backlight); border:1px solid #050604; border-radius:2px;
+           background:var(--screw) 4px 50% / 6px 6px no-repeat,var(--screw) calc(100% - 4px) 50% / 6px 6px no-repeat,var(--plate);
+           box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.6),0 2px 3px rgba(0,0,0,.65); }
+  .crt, #state { padding:6px 10px 5px; border-radius:3px; font:14px/1.4 var(--mono); color:#7df0a4; text-shadow:0 0 5px rgba(98,245,154,.5);
+         background:repeating-linear-gradient(to bottom,rgba(0,0,0,.36) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,#0e2416,#050a06);
+         border:1px solid #000; box-shadow:inset 0 0 8px #000,0 1px 0 rgba(255,255,255,.14),0 0 0 2px #24261f; }
+  .crt.amb { color:#ffcb52; text-shadow:0 0 5px rgba(255,176,0,.6);
+             background:repeating-linear-gradient(to bottom,rgba(0,0,0,.36) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,#2a1e08,#0a0703); }
+  .hint { color:var(--dim); font-size:14.5px; line-height:1.35; min-height:1.2em; text-shadow:0 1px 0 #000; }
+  .hint.live { color:var(--red); font-weight:bold; }
+  .empty { color:var(--dim); text-align:center; padding:18px 0; }
+
+  /* ---------- top strip: one long piece of metal, hazard tape under it ---------- */
+  .top, .sub-head { position:relative; display:flex; align-items:center; gap:10px; margin:0 -12px 5px; padding:calc(9px + env(safe-area-inset-top)) 11px 9px 12px;
+                    background:var(--strip); border-bottom:1px solid #000;
+                    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -3px 8px rgba(0,0,0,.7),0 3px 9px rgba(0,0,0,.65); }
+  .top::after, .sub-head::after { content:''; position:absolute; left:0; right:0; bottom:-6px; height:4px; opacity:.8;
+                    background:repeating-linear-gradient(-45deg,#c9a52c 0 7px,#15140f 7px 14px); box-shadow:0 1px 2px #000; }
+  .mark { flex:none; width:19px; height:42px; background:var(--cream); filter:drop-shadow(0 0 3px rgba(255,190,110,.7));
+          -webkit-mask:url(brand/logo.svg) center / contain no-repeat; mask:url(brand/logo.svg) center / contain no-repeat; }
+  .brand { flex:1; min-width:0; }
+  h1 { font-family:var(--head); font-weight:700; font-size:25px; line-height:1; letter-spacing:6px; margin:0; color:var(--cream); text-shadow:var(--backlight); }
+  .brand small { display:block; margin-top:3px; font:11px/1 var(--mono); letter-spacing:3px; color:#c79a35; text-shadow:0 0 5px rgba(255,176,0,.45); white-space:nowrap; }
+  #silence { flex:none; min-height:44px; padding:0 12px; font-size:13px; letter-spacing:2px; }
+  #silence.lit { --lit:255,75,58; }
+  #warn { padding:9px 12px; font-size:15px; line-height:1.35; white-space:pre-line; color:#ffb3a8; text-shadow:0 0 5px rgba(255,60,40,.5);
+          background:repeating-linear-gradient(to bottom,rgba(0,0,0,.36) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,#2c0e0a,#0b0403);
+          border:1px solid #000; border-left:5px solid var(--red); border-radius:3px; box-shadow:inset 0 0 8px #000,0 0 0 2px #24261f; }
+
+  /* status lamps: small brushed plates with a jewel lamp each */
+  .lamps { display:flex; gap:5px; }
+  .lamp { flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px; padding:6px 2px 5px;
+          font:700 11.5px/1 var(--head); letter-spacing:1.5px; color:#b3b6a4; text-shadow:0 -1px 0 rgba(0,0,0,.9);
+          background:var(--plate); border:1px solid #050604; border-radius:2px;
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 0 rgba(0,0,0,.6),0 2px 3px rgba(0,0,0,.6); }
+  .lamp i { flex:none; width:9px; height:9px; border-radius:50%; background:radial-gradient(circle at 38% 32%,#4a4130,#221b10 60%,#0c0905);
+            box-shadow:0 0 0 1px #000,0 0 0 2.5px #8b8f84,0 0 0 3.5px #000,inset 0 1px 2px rgba(0,0,0,.8); }
+  .lamp.on { color:var(--cream); text-shadow:var(--backlight); }
+  .lamp.on i { background:radial-gradient(circle at 38% 32%,#fff,#62f59a 40%,#0f8a45); box-shadow:0 0 0 1px #000,0 0 0 2.5px #8b8f84,0 0 0 3.5px #000,0 0 8px 2px rgba(98,245,154,.8); }
+  .lamp.busy { color:var(--cream); text-shadow:var(--backlight); }
+  .lamp.busy i { background:radial-gradient(circle at 38% 32%,#fff,#ffc23d 40%,#b36a00); box-shadow:0 0 0 1px #000,0 0 0 2.5px #8b8f84,0 0 0 3.5px #000,0 0 8px 2px rgba(255,176,0,.85); animation:blink 1s infinite; }
+  .lamp.off i { background:radial-gradient(circle at 38% 32%,#fff,#ff5a48 40%,#b3170d); box-shadow:0 0 0 1px #000,0 0 0 2.5px #8b8f84,0 0 0 3.5px #000,0 0 8px 2px rgba(255,60,40,.8); }
 
   /* offline / sending status bar */
-  #net { position:sticky; top:0; z-index:5; margin:-14px -14px 0; padding:10px 14px; font-size:15px; text-align:center; }
-  #net[hidden] { display:none; }
-  #net.off { background:#2a1d00; color:var(--amber); border-bottom:1px solid var(--amber); }
-  #net.sync { background:#062a1a; color:var(--green); border-bottom:1px solid var(--green); }
-  #net.rylos { background:#1a2008; color:#c8e86a; border-bottom:1px solid #c8e86a; }
+  #net { position:sticky; top:0; z-index:5; margin:0 -12px; padding:calc(9px + env(safe-area-inset-top)) 14px 8px; font-size:14px; line-height:1.35; text-align:center;
+         border-bottom:1px solid #000; box-shadow:inset 0 0 10px #000,0 3px 8px rgba(0,0,0,.6);
+         background:repeating-linear-gradient(to bottom,rgba(0,0,0,.36) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,var(--n1),var(--n2)); }
+  #net.off { --n1:#2a1e08; --n2:#0a0703; color:#ffcb52; text-shadow:0 0 5px rgba(255,176,0,.6); }
+  #net.sync { --n1:#0e2416; --n2:#050a06; color:#7df0a4; text-shadow:0 0 5px rgba(98,245,154,.5); }
+  #net.rylos { --n1:#1d240c; --n2:#080a03; color:#c8e86a; text-shadow:0 0 5px rgba(200,232,106,.45); }
 
-  /* permission pop-ups from Claude / Hermes */
+  /* permission pop-ups from Claude / Hermes: an amber screen inside hazard tape */
   #asks:empty { display:none; }
-  .ask { padding:12px; border:2px solid var(--amber); background:#1d1708; margin-bottom:10px; }
-  .ask h3 { margin:0 0 6px; font-family:var(--head); font-size:20px; letter-spacing:1px; color:var(--amber); }
-  .ask pre { margin:0 0 10px; white-space:pre-wrap; word-break:break-word; font-size:14px; max-height:30vh; overflow:auto; color:var(--text); }
+  .ask { padding:11px 11px 12px; margin-bottom:12px; border:6px solid transparent; border-radius:4px;
+         background:repeating-linear-gradient(to bottom,rgba(0,0,0,.30) 0 1px,transparent 1px 3px) padding-box,radial-gradient(ellipse at 50% 40%,#2a1e08,#0d0903) padding-box,
+                    url(skins/nostromo/tex/paint-hazard.jpg) center / 190px border-box #a8861f;
+         box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000,0 0 16px rgba(255,176,0,.3),0 4px 8px rgba(0,0,0,.7); }
+  .ask h3 { margin:0 0 6px; font-family:var(--head); font-size:20px; letter-spacing:1.5px; color:#ffcb52; text-shadow:0 0 6px rgba(255,176,0,.6); }
+  .ask pre { margin:0 0 10px; white-space:pre-wrap; word-break:break-word; font:14px/1.4 var(--mono); max-height:30vh; overflow:auto; color:var(--text); }
   .ask .left { font-size:13px; color:var(--dim); margin-bottom:8px; }
-  .ask .btns { display:flex; gap:8px; }
-  .ask .btns button { flex:1; padding:14px 0; font-size:17px; border:0; }
-  .ask .allow { background:var(--green); color:var(--bg); }
-  .ask .always { background:transparent; color:var(--green); border:1px solid var(--green) !important; }
-  .ask .deny { background:var(--red); color:#fff; }
+  .ask .btns { display:flex; flex-wrap:wrap; gap:8px; }
+  .ask .btns + .btns { margin-top:8px; }
+  .ask .btns button { flex:1 1 30%; min-width:0; min-height:50px; padding:6px 8px; font-size:16px; letter-spacing:1.5px; overflow-wrap:anywhere; }
+  .ask .btns .allow { color:#0b0d0b; text-shadow:none; background:linear-gradient(to bottom,rgba(255,255,255,.32),rgba(255,255,255,0) 42%,rgba(0,0,0,.30)),var(--green); }
+  .ask .btns .always { color:#a6ffc6; text-shadow:0 0 4px rgba(98,245,154,.7); }
+  .ask .btns .deny { color:#fff; text-shadow:0 1px 2px #2b0a02; background:linear-gradient(to bottom,rgba(255,255,255,.28),rgba(255,255,255,0) 42%,rgba(0,0,0,.30)),#e23a28; }
+  .ask .qtext { flex:1 1 100%; }
 
-  .label { font-family:var(--head); font-weight:600; font-size:14px; letter-spacing:4px; color:var(--dim); margin-bottom:-6px; }
-  .modes { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
-  .modes button { padding:11px 0; font-size:16px; background:transparent; color:var(--dim); border:1px solid var(--steel); }
-  .modes button.on { color:var(--bg); background:var(--green); border-color:var(--green); box-shadow:var(--glow-g); }
-  .modes button[data-mode=claude].on { background:var(--orange); border-color:var(--orange); box-shadow:var(--glow-o); }
-  #modeHint { font-size:14px; color:var(--dim); text-align:center; margin-top:-6px; }
-  #chip { display:none; align-items:center; gap:8px; font-size:15px; color:var(--orange); padding:8px 10px; border:1px dashed var(--orange); }
+  /* TRANSMIT TO: four keys in a bay, the lit one is where your words go */
+  .modes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  .modes button { min-height:54px; padding:14px 0 4px; font-size:15px; letter-spacing:1.5px; overflow:hidden; text-overflow:ellipsis; }
+  .modes button[data-mode=claude] { --lit:255,176,0; }
+  #modeHint { margin-top:-6px; }
+  #chip { display:none; align-items:center; gap:8px; margin-top:-6px; }
   #chip.show { display:flex; }
-  #chip span { flex:1; }
-  #chip button { background:transparent; border:0; color:var(--orange); font-size:18px; padding:0 6px; }
+  #chip span { flex:1; min-width:0; }
+  #chip button { flex:none; width:40px; height:36px; padding:0; font-size:16px; }
 
-  /* list + nav buttons */
-  .lists { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-  .lists button { padding:12px 4px; font-size:17px; line-height:1.15; color:var(--amber); background:rgba(255,194,61,.06); border:1px solid rgba(255,194,61,.5); min-height:60px; }
-  .lists button .n { display:block; font-family:var(--mono); font-size:12px; letter-spacing:0; text-transform:none; color:var(--dim); margin-top:3px; }
-  .lists button.new { color:var(--dim); border:1px dashed var(--steel); background:transparent; }
-  .nav { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .nav button { padding:14px 0; font-size:17px; background:transparent; color:var(--green); border:1px solid var(--line); }
+  /* the talk button: a gauge. Green tube = ready, red = channel open, amber = decoding. */
+  .micwrap { position:relative; display:flex; justify-content:center; padding:4px 0 2px; --mic:min(52vw,204px); }
+  #mic { position:relative; isolation:isolate; width:var(--mic); aspect-ratio:1; padding:0; border:0; border-radius:14px;
+         --f1:35,90,52; --f2:18,48,25; --f3:5,12,6; --glow:98,245,154;
+         color:#b4ffd0; text-shadow:0 0 5px rgba(var(--glow),.95),0 0 14px rgba(var(--glow),.5); font-size:21px; line-height:1.25; letter-spacing:3px;
+         background:var(--screw) 5% 5% / 9% 9% no-repeat,var(--screw) 95% 5% / 9% 9% no-repeat,var(--screw) 5% 95% / 9% 9% no-repeat,var(--screw) 95% 95% / 9% 9% no-repeat,
+                    linear-gradient(rgba(255,255,255,.06),rgba(0,0,0,.35)),url(skins/nostromo/tex/bezel-gunmetal.jpg) center / 150% #3b3e3a;
+         box-shadow:0 3px 6px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.7),inset 0 0 0 1px rgba(0,0,0,.6);
+         transition:transform .05s; }
+  #mic:active { transform:translateY(2px); }
+  #mic::before { content:''; position:absolute; inset:3%; z-index:-2; border-radius:50%;
+                 background:conic-gradient(from 200deg,#a9aeab,#2a2d2b,#d3d8d4,#3a3d3a,#8d9290,#1c1e1c,#bcc1bd,#2f3230,#a9aeab);
+                 box-shadow:0 1px 3px #000,inset 0 0 0 1px rgba(0,0,0,.7); }
+  #mic::after { content:''; position:absolute; inset:9%; z-index:-1; border-radius:50%;
+                background:radial-gradient(ellipse 46% 26% at 34% 20%,rgba(255,255,255,.26),transparent 100%),
+                           repeating-linear-gradient(to bottom,rgba(0,0,0,.30) 0 1px,transparent 1px 3px),
+                           radial-gradient(circle at 50% 56%,rgb(var(--f1)) 0%,rgb(var(--f2)) 46%,rgb(var(--f3)) 100%);
+                box-shadow:inset 0 0 12px 4px #000,0 0 0 2px #000,0 0 14px rgba(var(--glow),.25); }
+  #mic.live { --f1:190,44,30; --f2:92,22,14; --f3:20,5,3; --glow:255,70,50; color:#fff; font-size:17px; letter-spacing:2px; }
+  #mic.live::after { animation:pulse 1s infinite; }
+  #mic.busy { --f1:120,82,14; --f2:56,38,8; --f3:12,8,3; --glow:255,176,0; color:#ffdc8a; font-size:19px; }
+  /* the two small keys beside the gauge */
+  .side { position:absolute; bottom:8px; width:calc((100% - var(--mic)) / 2 - 9px); max-width:84px; }
+  #awake { right:0; min-height:56px; padding:15px 0 4px; font-size:12.5px; letter-spacing:1.5px; }
+  #awake.lit { --lit:255,176,0; }
+  label.speak { left:0; display:block; }
+  label.speak input { position:absolute; opacity:0; width:1px; height:1px; }
+  label.speak span { display:flex; align-items:center; justify-content:center; min-height:56px; padding:15px 0 4px; text-align:center;
+                     font:700 12.5px/1.15 var(--head); letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; }
+  label.speak input:focus-visible + span { outline:2px solid var(--cream); outline-offset:2px; }
+  #state { text-align:center; min-height:calc(1.4em + 13px); }
+  #state::after { content:'\2588'; margin-left:4px; font-size:11px; animation:cursor 1.1s steps(1,end) infinite; }
+  #state.live { color:#ff8474; text-shadow:0 0 5px rgba(255,60,40,.7); font-weight:bold; }
 
-  #mic { align-self:center; width:min(50vw,210px); aspect-ratio:1; border-radius:50%; border:4px solid var(--green);
-         background:radial-gradient(circle,rgba(98,245,154,.14),rgba(98,245,154,.03)); color:var(--green); font-size:22px; letter-spacing:3px;
-         box-shadow:var(--glow-g), inset 0 0 30px rgba(0,0,0,.6); margin:4px 0; }
-  .micwrap { position:relative; display:flex; justify-content:center; }
-  #awake { position:absolute; right:0; bottom:6px; font-size:12px; letter-spacing:1px; padding:7px 9px; background:transparent; color:var(--dim); border:1px solid #5a5f57; }
-  #awake.lit { background:var(--amber); border-color:var(--amber); color:var(--bg); box-shadow:0 0 12px rgba(255,194,61,.6); }
-  #mic.live { border-color:var(--red); color:#fff; background:var(--red); box-shadow:0 0 40px var(--red); animation:pulse 1s infinite; }
-  #mic.busy { border-color:var(--amber); color:var(--amber); background:transparent; box-shadow:0 0 24px rgba(255,194,61,.4); }
-  @keyframes pulse { 50% { box-shadow:0 0 70px var(--red); } }
-  #state { text-align:center; min-height:1.4em; color:var(--dim); font-size:16px; }
-  #state.live { color:var(--red); font-weight:bold; }
-  textarea, input[type=text] { width:100%; font:inherit; color:var(--text); background:#070907; border:1px solid var(--steel); padding:12px; border-radius:0; }
-  textarea:focus, input[type=text]:focus { outline:none; border-color:var(--green); box-shadow:var(--glow-g); }
-  textarea { min-height:90px; resize:vertical; }
+  /* typing boxes: small sunken screens */
+  textarea, input[type=text], select { width:100%; font:inherit; font-size:17px; color:#b9f8cc; caret-color:var(--green); background:#060806; border:1px solid #000; border-radius:3px; padding:11px 12px;
+                               box-shadow:inset 0 2px 8px #000,0 1px 0 rgba(255,255,255,.14); }
+  textarea::placeholder, input::placeholder { color:#5f7a66; }
+  textarea:focus, input[type=text]:focus, select:focus { outline:none; border-color:var(--green); box-shadow:inset 0 2px 8px #000,0 0 8px rgba(98,245,154,.35); }
+  textarea { min-height:92px; resize:vertical; display:block; }
+  #text { margin:6px; width:calc(100% - 12px); box-shadow:inset 0 0 22px rgba(0,0,0,.95),var(--frame); border-radius:6px; }
+  #text:focus { box-shadow:inset 0 0 22px rgba(0,0,0,.95),var(--frame),0 0 12px 6px rgba(98,245,154,.25); }
   .row { display:flex; gap:10px; }
-  .row button { flex:1; padding:16px 0; font-size:20px; border:0; }
-  #send { background:var(--green); color:var(--bg); box-shadow:var(--glow-g); }
-  #send.claude { background:var(--orange); box-shadow:var(--glow-o); }
-  #send.stop { background:var(--red); color:#fff; box-shadow:none; }
-  #clear { flex:0 0 30%; background:transparent; color:var(--dim); border:1px solid var(--steel); }
-  #claudeLine { font-size:15px; color:var(--orange); min-height:1.2em; text-align:center; }
+  .row button { flex:1; min-width:0; min-height:58px; padding:0 4px; font-size:21px; letter-spacing:3px; }
+  #send.claude { --go:255,154,60; }
+  #send.stop { --go:226,58,40; color:#fff; text-shadow:0 1px 2px #2b0a02; }
+  #clear { flex:0 0 30%; font-size:16px; letter-spacing:2px; }
+  #claudeLine { text-align:center; }
   #claudeLine:empty { display:none; }
 
-  /* replies */
-  .out { background:#070907; border:1px solid var(--steel); border-left:4px solid var(--green); padding:12px; display:none; }
+  /* replies: a tube in a gunmetal frame. The stripe says who is talking: green Hermes, amber Claude, red trouble. */
+  .out { display:none; margin:6px; padding:12px 12px 12px 11px; background:radial-gradient(ellipse at 50% 0%,#0c130d,#050705); border-radius:6px; border-left:4px solid var(--green);
+         box-shadow:inset 0 0 22px rgba(0,0,0,.9),var(--frame); line-height:1.4; }
   .out.show { display:block; }
   .out.claude { border-left-color:var(--orange); }
   .out.bad { border-left-color:var(--red); color:#ffb3a8; }
   .out.saved { border-left-color:var(--amber); }
   .msg { white-space:pre-wrap; word-break:break-word; }
-  .code { position:relative; margin:8px 0; border:1px solid var(--line); background:#0f140f; }
-  .code pre { margin:0; padding:10px 10px 10px; white-space:pre-wrap; word-break:break-all; font-size:15px; color:var(--green); }
-  .code button { display:block; width:100%; padding:10px 0; font-size:15px; background:rgba(98,245,154,.1); color:var(--green); border:0; border-top:1px solid var(--line); }
-  .code button.ok { background:var(--green); color:var(--bg); }
-  .undo { margin-top:10px; padding:8px 14px; font-size:15px; background:transparent; color:var(--amber); border:1px solid var(--amber); display:none; }
-  label.speak { display:flex; align-items:center; gap:8px; color:var(--dim); justify-content:center; font-size:16px; }
-  label.speak input { width:22px; height:22px; accent-color:var(--green); }
+  .code { margin:8px 0; border:1px solid #000; border-radius:3px; background:#050a06; box-shadow:0 0 0 2px #24261f; }
+  .code pre { margin:0; padding:10px; white-space:pre-wrap; word-break:break-all; font:15px/1.35 var(--mono); color:#7df0a4; text-shadow:0 0 5px rgba(98,245,154,.4); }
+  .code button { display:block; width:calc(100% - 10px); margin:0 5px 8px; min-height:44px; font-size:15px; }
+  .code button.ok { color:#a6ffc6; text-shadow:0 0 5px rgba(98,245,154,.9); }
+  .undo { display:none; margin-top:10px; min-height:44px; padding:0 16px; font-size:15px; color:#ffcb52; text-shadow:0 0 4px rgba(255,176,0,.7); }
+
+  /* LISTS and the bottom keypad */
+  .lists { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+  .lists button { min-height:64px; padding:8px 3px 7px; font-size:16px; line-height:1.1; letter-spacing:1px; overflow-wrap:anywhere; }
+  .lists button .n { display:table; margin:5px auto 0; padding:1px 5px 0; font:400 11.5px/14px var(--mono); letter-spacing:0; text-transform:none; white-space:nowrap;
+                     color:#ffcb52; text-shadow:0 0 5px rgba(255,176,0,.7); background:#060705; border:1px solid #000; border-radius:2px;
+                     box-shadow:inset 0 1px 4px #000,0 1px 0 rgba(255,255,255,.2); }
+  .lists button.new { color:#b3b6a4; text-shadow:none; filter:brightness(.8); }
+  .nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+  .nav button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:76px; padding:8px 2px 7px;
+                font-size:13px; line-height:1.1; letter-spacing:2px; }
+  .ico { display:block; width:26px; height:26px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;
+         color:#ffe7b0; filter:drop-shadow(0 0 2px rgba(255,196,96,.95)) drop-shadow(0 0 6px rgba(255,150,20,.55)); }
+  .go .ico { color:inherit; filter:none; width:24px; height:24px; }
+  .withico { display:flex; align-items:center; justify-content:center; gap:9px; }
 
   /* sub-screens */
-  .sub-head { display:flex; align-items:center; gap:12px; padding-bottom:8px; border-bottom:2px solid var(--amber); }
-  .back { font-size:16px; padding:10px 14px; background:transparent; color:var(--green); border:1px solid var(--green); }
-  .sub-head h2 { margin:0; font-family:var(--head); font-weight:700; font-size:24px; letter-spacing:3px; color:var(--amber); text-shadow:0 0 8px rgba(255,194,61,.5); }
+  .sub-head { gap:12px; }
+  .back { flex:none; min-height:46px; padding:0 13px; font-size:14px; letter-spacing:2px; }
+  .sub-head h2 { margin:0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--head); font-weight:700; font-size:23px; letter-spacing:4px;
+                 color:var(--cream); text-shadow:var(--backlight); }
   .add { display:flex; gap:8px; }
   .add input { flex:1; min-width:0; }
-  .add button { font-size:16px; padding:0 14px; border:0; }
-  #lvAdd { background:var(--amber); color:var(--bg); }
-  #lvMic { background:transparent; color:var(--green); border:1px solid var(--green); font-size:18px; min-width:58px; }
-  #lvMic.live { background:var(--red); border-color:var(--red); color:#fff; font-size:14px; }
-  #lvMic.busy { color:var(--amber); border-color:var(--amber); }
-  .hint { color:var(--dim); font-size:15px; min-height:1.2em; }
-  .hint.live { color:var(--red); font-weight:bold; }
+  .add button { flex:none; min-height:48px; padding:0 14px; font-size:16px; }
+  #lvMic { min-width:54px; padding:0 8px; font-size:14px; letter-spacing:1px; }
+  #lvMic.live { color:#fff; text-shadow:0 1px 2px #2b0a02; background:linear-gradient(to bottom,rgba(255,255,255,.28),rgba(255,255,255,0) 42%,rgba(0,0,0,.30)),#e23a28; }
+  #lvMic.busy { color:#ffcb52; text-shadow:0 0 5px rgba(255,176,0,.8); }
   .items { list-style:none; margin:0; padding:0; }
-  .items li { border-bottom:1px dashed var(--steel); }
-  .items label { display:flex; align-items:center; gap:14px; padding:12px 4px; }
-  .items input { width:28px; height:28px; flex:none; accent-color:var(--amber); }
+  .items li { border-bottom:1px solid rgba(0,0,0,.75); box-shadow:0 1px 0 rgba(255,255,255,.06); }
+  .items label { display:flex; align-items:center; gap:14px; padding:11px 4px; }
+  .items label span { min-width:0; overflow-wrap:anywhere; }
+  /* tick boxes: a little window that lights amber when ticked */
+  .items input[type=checkbox] { -webkit-appearance:none; appearance:none; flex:none; width:30px; height:30px; margin:0 3px; display:grid; place-items:center; border-radius:3px;
+                 background:#060705; border:1px solid #000; box-shadow:inset 0 1px 5px #000,0 0 0 2px #3a3d37,0 0 0 3px #000,0 1px 0 3px rgba(255,255,255,.12); }
+  .items input[type=checkbox]:checked { background:radial-gradient(circle,#ffd77a,#d98a00); box-shadow:inset 0 0 4px rgba(0,0,0,.5),0 0 0 2px #3a3d37,0 0 0 3px #000,0 0 10px 3px rgba(255,176,0,.45); }
+  .items input[type=checkbox]:checked::after { content:''; width:8px; height:15px; margin-top:-3px; border:solid #1a1206; border-width:0 3px 3px 0; transform:rotate(45deg); }
   .items li.done span { text-decoration:line-through; color:var(--dim); }
-  .empty { color:var(--dim); text-align:center; padding:20px 0; }
-  #lvClearChecked { padding:14px; font-size:16px; background:transparent; color:var(--red); border:1px solid var(--red); }
-  #lvClearChecked:disabled { opacity:.35; }
+  #lvClearChecked { min-height:52px; padding:0 14px; font-size:16px; }
 
-  /* project cards */
-  .card { padding:12px 14px; }
-  .card h3 { margin:0 0 4px; font-family:var(--head); font-size:21px; letter-spacing:1px; color:var(--text); display:flex; gap:8px; align-items:center; }
-  .card .st { font-family:var(--mono); font-size:12px; padding:2px 6px; border:1px solid var(--green); color:var(--green); letter-spacing:0; }
-  .card .st.stuck { border-color:var(--red); color:var(--red); }
-  .card .st.idea { border-color:var(--dim); color:var(--dim); }
-  .card .st.local { border-color:var(--amber); color:var(--amber); }
-  .card p { margin:4px 0 0; font-size:15px; color:var(--dim); }
-  .card.picked { border-color:var(--orange); box-shadow:inset 0 0 0 1px var(--orange); }
-  .card button { margin-top:10px; padding:10px 12px; font-size:15px; background:transparent; color:var(--orange); border:1px solid var(--orange); }
+  /* project cards: small painted panels */
+  .card, .job { position:relative; padding:12px 14px 13px; margin-bottom:10px; border:1px solid #000; border-radius:3px;
+                background:linear-gradient(rgba(10,12,8,.58),rgba(6,7,5,.76)),url(skins/nostromo/tex/panel-small.jpg) center / cover #1b1e19;
+                box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 #050505,0 3px 5px rgba(0,0,0,.6); }
+  .card h3 { margin:0 0 4px; font-family:var(--head); font-size:21px; letter-spacing:1px; color:var(--cream); text-shadow:0 0 3px rgba(255,200,120,.45); display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; }
+  .card .st { font:400 12px/15px var(--mono); padding:1px 6px 0; letter-spacing:0; color:#7df0a4; text-shadow:0 0 5px rgba(98,245,154,.6);
+              background:#060705; border:1px solid #000; border-radius:2px; box-shadow:inset 0 1px 4px #000,0 1px 0 rgba(255,255,255,.2); }
+  .card .st.stuck { color:#ff8474; text-shadow:0 0 5px rgba(255,60,40,.7); }
+  .card .st.idea { color:var(--dim); text-shadow:none; }
+  .card .st.local { color:#ffcb52; text-shadow:0 0 5px rgba(255,176,0,.7); }
+  .card p { margin:4px 0 0; font-size:15px; line-height:1.35; color:#a9ad9b; }
+  .card.picked { box-shadow:inset 0 0 0 1px var(--orange),0 0 12px rgba(255,154,60,.4),0 2px 0 #050505; }
+  .card button { margin-top:11px; min-height:46px; padding:0 13px; font-size:15px; color:#ffc98a; text-shadow:0 0 4px rgba(255,154,60,.75); }
 
-  /* snap song cards */
-  #snapBtn { padding:22px 0; font-size:24px; background:var(--orange); color:var(--bg); border:0; box-shadow:var(--glow-o); }
-  #snapBtn:disabled { opacity:.4; }
-  #snapPrev { max-width:100%; display:none; border:1px solid var(--steel); }
-  .nav .wide { grid-column:1/-1; }
-  #phCam, #phPick { padding:22px 0; font-size:22px; background:var(--orange); color:var(--bg); border:0; box-shadow:var(--glow-o); }
-  #phCam:disabled, #phPick:disabled { opacity:.4; }
-  #phThumbs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
-  #phThumbs img { width:100%; aspect-ratio:1; object-fit:cover; border:1px solid var(--steel); }
-  #phAskBox { display:flex; flex-direction:column; gap:8px; }
-  #phAskBox[hidden] { display:none; }
+  /* SEND SNAP / SEND PHOTO */
+  #snapBtn { min-height:64px; font-size:22px; }
+  #snapPrev { max-width:100%; display:none; border:1px solid #000; box-shadow:0 0 0 3px #33352f,0 0 0 4px #000; margin:4px; max-width:calc(100% - 8px); }
+  #phThumbs { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:0 4px; }
+  #phThumbs:empty { display:none; }
+  #phThumbs img { width:100%; aspect-ratio:1; object-fit:cover; box-shadow:0 0 0 1px #000,0 0 0 3px #33352f,0 0 0 4px #000,0 3px 5px 3px rgba(0,0,0,.55); }
+  #phAskBox { display:flex; flex-direction:column; gap:10px; }
   #phNote { min-height:70px; }
-  #phAsk { padding:16px 0; font-size:19px; background:var(--orange); color:var(--bg); border:0; box-shadow:var(--glow-o); }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+  .two button { min-height:56px; padding:4px 6px; font-size:16px; line-height:1.15; letter-spacing:1.5px; }
+
   /* LIGHTS screen */
-  .lt-seg { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:6px; }
-  .lt-seg button { padding:12px 0; font-size:15px; letter-spacing:1px; background:transparent; color:var(--dim); border:1px solid var(--steel); }
-  .lt-seg button.on { color:var(--bg); background:var(--amber); border-color:var(--amber); box-shadow:0 0 12px rgba(255,194,61,.5); }
-  .lt-grid { display:grid; gap:8px; }
-  .lt-grid.three { grid-template-columns:repeat(3,1fr); }
-  .lt-grid.five { grid-template-columns:repeat(5,1fr); }
-  .lt-grid button { padding:16px 0; font-size:17px; letter-spacing:1px; background:rgba(255,194,61,.06); color:var(--amber); border:1px solid rgba(255,194,61,.5); }
-  .lt-grid.five button { font-size:15px; padding:14px 0; }
-  .lt-grid .lt-stop { color:#fff; background:var(--red); border-color:var(--red); }
+  .lt-seg { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:5px; --lit:255,176,0; }
+  .lt-seg button { min-height:48px; padding:0; font-size:13.5px; letter-spacing:.8px; overflow:hidden; }
+  .lt-grid { display:grid; gap:7px; }
+  .lt-grid.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .lt-grid.five { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+  .lt-grid button { min-height:54px; padding:0 2px; font-size:16px; letter-spacing:1px; }
+  .lt-grid.five button { min-height:48px; font-size:15px; letter-spacing:.5px; }
   .lt-grid .wide3 { grid-column:1/-1; }
-  .lt-grid .lt-chill { color:#9fd8ff; border-color:#7a6bff; background:linear-gradient(90deg,rgba(25,230,255,.12),rgba(42,75,255,.14),rgba(162,59,255,.14)); }
-  .lt-colors { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
-  .lt-sw { aspect-ratio:1.6; border:1px solid #000; background:var(--c); box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); }
+  .lt-grid .lt-stop { min-height:58px; font-size:20px; letter-spacing:4px; color:#ffe2a8; text-shadow:0 1px 2px #2b0a02,0 0 6px rgba(60,10,0,.9); border:6px solid transparent;
+                      background:radial-gradient(ellipse at 50% 35%,#d9541e 0%,#9c2a0c 60%,#4d1205 100%) padding-box,url(skins/nostromo/tex/paint-hazard.jpg) center / 190px border-box #a8861f;
+                      box-shadow:0 0 0 1px #000,0 3px 6px rgba(0,0,0,.7),inset 0 0 0 1px rgba(0,0,0,.85),inset 0 2px 0 1px rgba(255,255,255,.2),inset 0 -4px 7px rgba(0,0,0,.5); }
+  .lt-grid .lt-chill { color:#cfeeff; text-shadow:0 0 5px rgba(25,200,255,.9);
+                       background:radial-gradient(ellipse at 50% 55%,rgba(25,190,255,.34),rgba(30,90,255,.12) 78%),url(skins/nostromo/tex/key-bakelite.jpg) center / 100% 100% #2b2d27; }
+  /* colors: jewel lamps */
+  .lt-colors { display:grid; grid-template-columns:repeat(5,1fr); gap:12px 0; justify-items:center; padding:12px 4px 13px; }
+  .lt-sw { width:50px; height:50px; padding:0; border:0; border-radius:50%; background:var(--c);
+           box-shadow:0 0 0 1px #000,0 0 0 4px #7d8177,0 0 0 5px #000,inset 0 -5px 8px rgba(0,0,0,.45),inset 0 4px 5px rgba(255,255,255,.55),0 0 10px var(--c); }
+  .lt-sw:active { transform:scale(.94); filter:brightness(1.2); }
   .lt-cmd.busy { opacity:.45; }
-  .lt-cmd.ok { box-shadow:0 0 0 2px var(--amber), 0 0 16px rgba(255,194,61,.6); }
-  #ltOut { border-left-color:var(--amber); }
-  #ltOut.bad { border-left-color:var(--red); color:#ffb3a8; }
+  .lt-cmd.ok { box-shadow:var(--key-up),0 0 0 2px var(--amber),0 0 16px rgba(255,194,61,.6); }
+  .lt-sw.lt-cmd.ok { box-shadow:0 0 0 1px #000,0 0 0 4px #ffc23d,0 0 0 5px #000,0 0 18px 4px var(--c); }
+  #ltOut { display:block; margin:0; padding:7px 10px 6px 9px; border-left:4px solid var(--amber); border-radius:3px; font-size:14.5px; color:#ffcb52; text-shadow:0 0 5px rgba(255,176,0,.5);
+           background:repeating-linear-gradient(to bottom,rgba(0,0,0,.36) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,#2a1e08,#0a0703);
+           box-shadow:inset 0 0 8px #000,0 1px 0 rgba(255,255,255,.14),0 0 0 2px #24261f; }
+  #ltOut.bad { border-left-color:var(--red); color:#ffb3a8; text-shadow:0 0 5px rgba(255,60,40,.5); }
   .lt-jobs li { padding:10px 4px; font-size:16px; }
+
   /* CALENDAR screen (amber = mine, pale blue = shared calendar) */
   .cal-nav { display:flex; align-items:center; gap:8px; }
-  .cal-nav button { padding:10px 14px; font-size:16px; background:transparent; color:var(--green); border:1px solid var(--green); }
-  .cal-nav .m { flex:1; text-align:center; font-family:var(--head); font-weight:700; font-size:22px; letter-spacing:3px; color:var(--amber); }
+  .cal-nav button { flex:none; width:52px; min-height:46px; padding:0; font-size:16px; }
+  .cal-nav .m { flex:1; min-width:0; padding:9px 4px 7px; text-align:center; font:700 21px/1 var(--head); letter-spacing:3px; color:#ffcb52; text-shadow:0 0 6px rgba(255,176,0,.7);
+                background:#060705; border:1px solid #000; border-radius:3px; box-shadow:inset 0 1px 6px #000,0 1px 0 rgba(255,255,255,.2); white-space:nowrap; overflow:hidden; }
   .cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
-  .cal-dow { text-align:center; font-family:var(--head); font-size:12px; letter-spacing:1px; color:var(--dim); }
-  .cal-cell { height:54px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:4px 0 0; background:rgba(0,0,0,.35);
-              border:1px solid #2f342d; color:var(--text); font-family:var(--head); font-size:17px; letter-spacing:0; min-width:0; }
+  .cal-dow { text-align:center; font:700 12px/1.6 var(--head); letter-spacing:1px; color:#b3b6a4; text-shadow:0 -1px 0 #000; }
+  .cal-cell { height:54px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 0 0; min-width:0; border-radius:2px;
+              background:rgba(0,0,0,.5); border:1px solid #000; box-shadow:inset 0 1px 6px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.07);
+              color:var(--text); font-family:var(--head); font-size:17px; letter-spacing:0; }
   .cal-cell.out { opacity:.35; } .cal-cell.past { color:var(--dim); }
-  .cal-cell.today { border-color:var(--amber); box-shadow:inset 0 0 0 1px var(--amber); color:var(--amber); }
-  .cal-cell.picked { background:rgba(98,245,154,.12); border-color:var(--green); }
+  .cal-cell.today { color:#ffcb52; text-shadow:0 0 5px rgba(255,176,0,.7); background:rgba(40,28,0,.6); border-color:#7a5a10; box-shadow:inset 0 0 12px rgba(255,176,0,.25),0 0 8px rgba(255,176,0,.3); }
+  .cal-cell.picked { background:rgba(98,245,154,.14); border-color:var(--green); box-shadow:inset 0 0 10px rgba(98,245,154,.2); }
   .cal-marks { display:flex; gap:3px; flex-wrap:wrap; justify-content:center; }
   .cal-marks i { width:7px; height:7px; border-radius:50%; }
-  .cal-marks i.me { background:var(--amber); } .cal-marks i.cc { background:#8fc8e8; }
-  .cal-items li { display:flex; align-items:center; gap:10px; padding:11px 4px; font-size:16px; }
+  .cal-marks i.me { background:var(--amber); box-shadow:0 0 4px rgba(255,176,0,.8); } .cal-marks i.cc { background:var(--blue); box-shadow:0 0 4px rgba(143,200,232,.7); }
+  .cal-items li { display:flex; align-items:center; gap:10px; padding:10px 4px; font-size:16px; }
   .cal-items li b { flex:0 0 66px; font-weight:normal; }
-  .cal-items li.me b { color:var(--amber); } .cal-items li.cc b { color:#8fc8e8; }
+  .cal-items li.me b { color:var(--amber); } .cal-items li.cc b { color:var(--blue); }
   .cal-items li span { flex:1; min-width:0; word-break:break-word; }
-  .cal-items li button { background:transparent; color:var(--red); border:1px solid var(--red); padding:6px 10px; font-size:14px; }
+  .cal-items li button { flex:none; width:44px; min-height:40px; padding:0; font-size:15px; }
   .cal-form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
   .cal-grid, .cal-nav, .cal-form, #calView .hint { min-width:0; max-width:100%; }
-  .cal-form input, .cal-form select { font:inherit; font-size:16px; color:var(--text); background:#070907; border:1px solid var(--steel); padding:11px; min-width:0; width:100%; }
+  .cal-form input, .cal-form select { font-size:16px; padding:11px 9px; min-width:0; }
+  .cal-form select { color:#ffcb52; font-family:var(--mono); }
   .cal-form #cTitle { grid-column:1/-1; }
-  .cal-form button { padding:13px 0; font-size:18px; background:var(--amber); color:var(--bg); border:0; }
-  #cAlert { position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:10px; padding:12px; background:#1d1a10; border:2px solid var(--amber);
-            color:var(--amber); font-family:var(--head); font-size:20px; letter-spacing:1px; box-shadow:0 0 16px rgba(255,194,61,.5); }
-  #cAlert[hidden], #jAlert[hidden] { display:none; }
-  #cAlert span, #jAlert span { flex:1; }
-  #cAlert button { padding:10px 16px; font-size:17px; background:var(--amber); color:var(--bg); border:0; }
-  /* JOBS screen + the "long job finished" bar */
-  #jAlert { position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:10px; padding:12px; background:#0b1d12; border:2px solid var(--green);
-            color:var(--green); font-family:var(--head); font-size:19px; letter-spacing:1px; box-shadow:var(--glow-g); }
-  #jAlert button { padding:10px 14px; font-size:16px; background:var(--green); color:var(--bg); border:0; }
-  .job { padding:12px 14px; margin-bottom:10px; }
-  .job .who { display:flex; align-items:center; gap:8px; font-family:var(--head); font-weight:700; font-size:20px; letter-spacing:2px; }
-  .job .who small { font-family:var(--mono); font-weight:normal; font-size:13px; letter-spacing:0; color:var(--dim); margin-left:auto; }
-  .job.claude .who { color:var(--orange); } .job.hermes .who { color:var(--green); } .job.comfy .who { color:var(--amber); }
-  .job .what { margin-top:4px; font-size:15px; color:var(--text); word-break:break-word; }
-  .job .doing { margin-top:4px; font-size:14px; color:var(--dim); }
-  .job .doing::before { content:'▸ '; }
-  .job button { margin-top:10px; padding:10px 14px; font-size:15px; background:transparent; color:var(--red); border:1px solid var(--red); }
+  .cal-form button { min-height:52px; font-size:18px; }
+
+  /* alert bars on top: calendar reminder (amber) and "a long job finished" (green) */
+  #cAlert, #jAlert { position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:10px; margin:0 -12px; padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+            font-family:var(--head); font-size:19px; line-height:1.2; letter-spacing:1px; border-bottom:1px solid #000;
+            background:repeating-linear-gradient(to bottom,rgba(0,0,0,.36) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,var(--n1),var(--n2)); }
+  #cAlert { --n1:#33240a; --n2:#0d0903; color:#ffcb52; text-shadow:0 0 6px rgba(255,176,0,.6); box-shadow:inset 0 0 10px #000,0 0 18px rgba(255,176,0,.45); }
+  #jAlert { --n1:#103019; --n2:#050a06; color:#7df0a4; text-shadow:0 0 6px rgba(98,245,154,.6); box-shadow:inset 0 0 10px #000,0 0 18px rgba(98,245,154,.4); }
+  #cAlert span, #jAlert span { flex:1; min-width:0; }
+  #cAlert button, #jAlert button { flex:none; min-height:46px; padding:0 16px; font-size:17px; }
+
+  /* JOBS screen */
+  .job .who { display:flex; align-items:center; gap:8px; font-family:var(--head); font-weight:700; font-size:20px; letter-spacing:3px; }
+  .job .who small { font-family:var(--mono); font-weight:normal; font-size:13px; letter-spacing:0; color:var(--dim); margin-left:auto; text-shadow:none; }
+  .job.claude .who { color:#ffb86a; text-shadow:0 0 6px rgba(255,154,60,.6); } .job.hermes .who { color:#7df0a4; text-shadow:0 0 6px rgba(98,245,154,.6); } .job.comfy .who { color:#ffcb52; text-shadow:0 0 6px rgba(255,176,0,.6); }
+  .job .what { margin-top:4px; font-size:15px; line-height:1.35; color:var(--text); word-break:break-word; }
+  .job .doing { margin-top:7px; padding:4px 8px 3px; font-size:13.5px; color:#7df0a4; text-shadow:0 0 5px rgba(98,245,154,.5); border-radius:3px; border:1px solid #000;
+                background:repeating-linear-gradient(to bottom,rgba(0,0,0,.36) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,#0e2416,#050a06); box-shadow:inset 0 0 8px #000; word-break:break-word; }
+  .job .doing::before { content:'\25B8  '; }
+  .job button { margin-top:11px; min-height:46px; padding:0 14px; font-size:15px; }
   .jobs-done li { display:flex; gap:10px; align-items:baseline; padding:10px 4px; font-size:15px; }
-  .jobs-done li b { flex:0 0 76px; font-weight:normal; font-family:var(--head); letter-spacing:1px; }
-  .jobs-done li.claude b { color:var(--orange); } .jobs-done li.hermes b { color:var(--green); } .jobs-done li.comfy b { color:var(--amber); }
+  .jobs-done li b { flex:0 0 76px; font-weight:700; font-family:var(--head); letter-spacing:1.5px; }
+  .jobs-done li.claude b { color:#ffb86a; } .jobs-done li.hermes b { color:#7df0a4; } .jobs-done li.comfy b { color:#ffcb52; }
   .jobs-done li span { flex:1; min-width:0; word-break:break-word; }
   .jobs-done li em { font-style:normal; color:var(--dim); font-size:13px; white-space:nowrap; }
-  .jobs-done li.bad em { color:var(--red); }
+  .jobs-done li.bad em { color:#ff8474; }
+
+  @media (max-width:380px) {
+    h1 { font-size:22px; letter-spacing:4px; } .brand small { letter-spacing:1.5px; }
+    .modes button { font-size:14px; letter-spacing:1px; } .lamp { font-size:10.5px; letter-spacing:1px; gap:5px; }
+    .lt-seg button { font-size:12px; letter-spacing:.3px; } .lt-sw { width:44px; height:44px; }
+    .nav button { font-size:12px; letter-spacing:1.5px; } #awake, label.speak span { font-size:11.5px; letter-spacing:1px; }
+  }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; } }
 </style>
 </head>
 <body>
 <div id="net" hidden></div>
-<div id="jAlert" hidden>&#x2714;&#xFE0E; <span id="jAlertText"></span><button id="jAlertOk">OK</button></div>
-<div id="cAlert" hidden>&#x23F0;&#xFE0E; <span id="cAlertText"></span><button id="cAlertOk">OK</button></div>
+<div id="jAlert" hidden>&#x2714;&#xFE0E; <span id="jAlertText"></span><button id="jAlertOk" class="go">ACK</button></div>
+<div id="cAlert" hidden>&#x23F0;&#xFE0E; <span id="cAlertText"></span><button id="cAlertOk" class="go amber">ACK</button></div>
 
 <!-- ===================== HOME ===================== -->
 <div class="screen" id="home">
-  <div class="top plate">
-    <h1>CENTAURI</h1>
-    <button id="silence" title="SILENCE: no spoken replies or beeps, here or on the laptop, until you press it again">&#x1F50A; SILENCE</button>
+  <div class="top">
+    <span class="mark" aria-hidden="true"></span>
+    <div class="brand"><h1>CENTAURI</h1><small>HANDHELD UNIT</small></div>
+    <button id="silence" class="k" title="SILENCE: no spoken replies or beeps, here or on the laptop, until you press it again">SILENCE</button>
   </div>
-  <div id="warn" class="plate" hidden></div>
+  <div id="warn" hidden></div>
 
   <div id="asks"></div>
 
-  <div class="label-row">
-    <div class="label">SEND TO</div>
-    <div class="lamps">
-      <span class="lamp" id="lpLaptop"><i></i>LAPTOP</span>
-      <span class="lamp" id="lpRylos" title="Second computer: takes over lists, calendar and Claude (talk) when this one is off"><i></i>RYLOS</span>
-      <span class="lamp" id="lpHermes"><i></i>HERMES</span>
-      <span class="lamp" id="lpClaude"><i></i>CLAUDE</span>
-    </div>
+  <div class="lamps">
+    <span class="lamp" id="lpLaptop"><i></i>LAPTOP</span>
+    <span class="lamp" id="lpRylos" title="Second computer: takes over lists, calendar and Claude (talk) when this one is off"><i></i>RYLOS</span>
+    <span class="lamp" id="lpHermes"><i></i>HERMES</span>
+    <span class="lamp" id="lpClaude"><i></i>CLAUDE</span>
   </div>
-  <div class="modes" role="group" aria-label="Where it goes">
+
+  <div class="label">TRANSMIT TO</div>
+  <div class="modes bay" role="group" aria-label="Where it goes">
     <button data-mode="auto" class="on">Auto</button>
     <button data-mode="inbox">Inbox</button>
     <button data-mode="ask">Hermes</button>
     <button data-mode="claude">Claude</button>
   </div>
-  <div id="modeHint"></div>
-  <div id="chip" class="plate"><span></span><button id="chipX" aria-label="Unpick project">&#x2715;</button></div>
+  <div id="modeHint" class="crt"></div>
+  <div id="chip" class="crt amb"><span></span><button id="chipX" class="k" aria-label="Unpick project">&#x2715;</button></div>
 
   <div class="micwrap">
-    <button id="mic">TAP TO<br>TALK</button>
-    <button id="awake" title="AWAKE: keeps this phone's screen on while Centauri is open, so you see Claude's and Hermes's pop-ups. Uses more battery.">&#x2600; AWAKE</button>
+    <label class="speak side" title="VOICE REPLY: read answers out loud"><input type="checkbox" id="speak" aria-label="Read answers out loud"><span>VOICE<br>REPLY</span></label>
+    <button id="mic">OPEN<br>COMMS</button>
+    <button id="awake" class="k side" title="AWAKE: keeps this phone's screen on while Centauri is open, so you see Claude's and Hermes's pop-ups. Uses more battery.">AWAKE</button>
   </div>
-  <div id="state">Tap the circle, talk, tap again when done.</div>
+  <div id="state" class="crt">Tap the round screen, talk, tap again when done.</div>
 
   <textarea id="text" placeholder="…or type here. You can fix what it heard before sending."></textarea>
   <div class="row">
-    <button id="clear">CLEAR</button>
-    <button id="send">SEND</button>
+    <button id="clear" class="k">PURGE</button>
+    <button id="send" class="go">TRANSMIT</button>
   </div>
-  <div id="claudeLine"></div>
-  <label class="speak"><input type="checkbox" id="speak"> Read answers out loud</label>
+  <div id="claudeLine" class="crt amb"></div>
 
   <div class="out" id="out"><div id="reply"></div><button class="undo" id="undo">Undo</button></div>
 
   <div class="label">LISTS</div>
-  <div class="lists" id="lists"><div class="empty" style="grid-column:1/-1">Loading lists…</div></div>
+  <div class="lists bay" id="lists"><div class="empty" style="grid-column:1/-1">Loading lists…</div></div>
 
-  <div class="nav">
-    <button id="goPhoto" title="Take a photo or pick photos and send them to Claude">&#x1F4F7; SEND PHOTO</button>
-    <button id="goProjects">PROJECTS</button>
-    <button id="goCal" title="Month calendar: your items + a shared calendar">&#x1F4C5;&#xFE0E; CALENDAR</button>
-    <button id="goJobs" title="What Claude, Hermes and ComfyUI are working on, and what finished">&#x2699;&#xFE0E; JOBS</button>
+  <div class="label">STATIONS</div>
+  <div class="nav bay">
+    <button id="goPhoto" title="Take a photo or pick photos and send them to Claude"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg>UPLINK PHOTO</button>
+    <button id="goProjects"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/><path d="M7 12h10M7 15h6"/></svg>PROJECTS</button>
+    <button id="goCal" title="Month calendar: your items + a shared calendar"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="1"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h.01M12 14h.01M16.5 14h.01"/></svg>CALENDAR</button>
+    <button id="goJobs" title="What Claude, Hermes and ComfyUI are working on, and what finished"><svg class="ico" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>JOBS</button>
   </div>
 </div>
 
 <!-- ===================== JOBS ===================== -->
 <div class="screen" id="jobsView" hidden>
-  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2>JOBS</h2></div>
+  <div class="sub-head"><button class="back k" aria-label="Back to home">&#9664; RETRACT</button><h2>JOBS</h2></div>
   <div class="hint">What Claude, Hermes and ComfyUI are doing. When a job of 2 minutes or more finishes, the phone buzzes (while Centauri is open; AWAKE keeps the screen on).</div>
   <div class="label">RUNNING NOW</div>
   <div id="jobsNow"><div class="empty">Loading…</div></div>
@@ -311,49 +446,49 @@
 
 <!-- ===================== CALENDAR ===================== -->
 <div class="screen" id="calView" hidden>
-  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2>CALENDAR</h2></div>
+  <div class="sub-head"><button class="back k" aria-label="Back to home">&#9664; RETRACT</button><h2>CALENDAR</h2></div>
   <div class="cal-nav"><button id="cPrev" aria-label="Previous month">&#9664;</button><span class="m" id="cMonth">--</span><button id="cNext" aria-label="Next month">&#9654;</button></div>
   <div class="cal-grid" id="cGrid"></div>
-  <div class="hint"><span style="color:var(--amber)">&#9679;</span> mine &nbsp; <span style="color:#8fc8e8">&#9679;</span> <span id="cCcName">Shared calendar</span> &nbsp;· tap a day</div>
+  <div class="hint"><span style="color:var(--amber)">&#9679;</span> mine &nbsp; <span style="color:var(--blue)">&#9679;</span> <span id="cCcName">Shared calendar</span> &nbsp;· tap a day</div>
   <div class="label" id="cDayTitle">TODAY</div>
   <ul class="items cal-items" id="cItems"></ul>
   <div class="cal-form">
     <input type="text" id="cTitle" placeholder="Add: what is it?" maxlength="140" autocomplete="off">
-    <input type="text" id="cTime" placeholder="time (blank = all day)" maxlength="9" autocomplete="off">
+    <input type="text" id="cTime" placeholder="time (or all day)" maxlength="9" autocomplete="off">
     <select id="cEvery"><option value="">ONCE</option><option value="week">EVERY WEEK</option><option value="year">EVERY YEAR</option></select>
-    <button id="cAdd" style="grid-column:1/-1">ADD TO THIS DAY</button>
+    <button id="cAdd" class="go amber" style="grid-column:1/-1">LOG TO THIS DAY</button>
   </div>
   <div class="hint" id="cMsg">Timed items: spoken + phone buzz an hour before. Hermes and Claude mention them the day before.</div>
 </div>
 
 <!-- ===================== ONE LIST ===================== -->
 <div class="screen" id="listView" hidden>
-  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2 id="lvName"></h2></div>
+  <div class="sub-head"><button class="back k" aria-label="Back to home">&#9664; RETRACT</button><h2 id="lvName"></h2></div>
   <div class="add">
     <input type="text" id="lvText" placeholder="Add items…" enterkeyhint="done" autocomplete="off">
-    <button id="lvMic" aria-label="Say items">&#x1F3A4;</button>
-    <button id="lvAdd">ADD</button>
+    <button id="lvMic" class="k" aria-label="Say items">MIC</button>
+    <button id="lvAdd" class="go amber">APPEND</button>
   </div>
-  <div class="hint" id="lvState">Type or tap 🎤. Commas or "and" add several at once.</div>
+  <div class="hint" id="lvState">Type or tap MIC. Commas or "and" add several at once.</div>
   <div class="out" id="lvOut"><div id="lvReply"></div><button class="undo" id="lvUndo">Undo</button></div>
   <ul class="items" id="lvItems"></ul>
-  <button id="lvClearChecked" disabled>DELETE CHECKED</button>
+  <button id="lvClearChecked" class="k danger" disabled>PURGE CHECKED</button>
 </div>
 
 <!-- ===================== PROJECTS ===================== -->
 <div class="screen" id="projView" hidden>
-  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2>PROJECTS</h2></div>
-  <div class="hint">Tap TALK TO CLAUDE ABOUT THIS and your next Claude message is about that project.</div>
+  <div class="sub-head"><button class="back k" aria-label="Back to home">&#9664; RETRACT</button><h2>PROJECTS</h2></div>
+  <div class="hint">Tap BRIEF CLAUDE ON THIS and your next Claude message is about that project.</div>
   <div id="projList"><div class="empty">Loading…</div></div>
 </div>
 
 <!-- ===================== SEND SNAP / SEND PHOTO ===================== -->
 <div class="screen" id="snapView" hidden>
-  <div class="sub-head"><button class="back" aria-label="Back to home">&#9664; BACK</button><h2>SEND TO CLAUDE</h2></div>
+  <div class="sub-head"><button class="back k" aria-label="Back to home">&#9664; RETRACT</button><h2>UPLINK TO CLAUDE</h2></div>
   <div class="hint">Photos go to the Snaps folder in the vault on the laptop. Then say what Claude should do with them.</div>
   <div class="row">
-    <button id="phCam">&#x1F4F7; SNAP</button>
-    <button id="phPick">&#x1F5BC; PHOTOS</button>
+    <button id="phCam" class="go orange withico"><svg class="ico" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>SNAP</button>
+    <button id="phPick" class="go orange withico"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg>PHOTOS</button>
   </div>
   <input type="file" id="phCamFile" accept="image/*" capture="environment" hidden>
   <input type="file" id="phPickFile" accept="image/*" multiple hidden>
@@ -361,9 +496,9 @@
   <div id="phThumbs"></div>
   <div id="phAskBox" hidden>
     <textarea id="phNote" placeholder="What should Claude do with it? (optional)"></textarea>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button id="phAsk">ASK CLAUDE</button>
-      <button id="phObs" style="padding:16px 0;font-size:19px;background:transparent;color:var(--orange);border:1px solid var(--orange)" title="Save straight to the Inbox note, no Claude chat">SEND TO OBSIDIAN</button>
+    <div class="two">
+      <button id="phAsk" class="go orange">HAIL CLAUDE</button>
+      <button id="phObs" class="k" title="Save straight to the Inbox note, no Claude chat">BEAM TO OBSIDIAN</button>
     </div>
   </div>
 
@@ -603,7 +738,7 @@ function lamps() {
 // SILENCE: the same switch as the top bar on the laptop.
 function showSilence(on) {
   $('#silence').classList.toggle('lit', on);
-  $('#silence').innerHTML = on ? '&#x1F507; SILENCED' : '&#x1F50A; SILENCE';
+  $('#silence').innerHTML = on ? 'SILENCED' : 'SILENCE';
 }
 $('#silence').onclick = async () => {
   const on = !$('#silence').classList.contains('lit');
@@ -655,8 +790,8 @@ async function pollAsks() {
       <h3>❓ ${esc(a.title)}</h3><pre>${esc(a.detail)}</pre>
       <div class="left">${leftLine(a)}</div>
       ${a.options.length ? `<div class="btns">${a.options.map(o => `<button class="always" data-a="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
-      <div class="btns"><input class="qtext" placeholder="…or type your answer" maxlength="4000" style="flex:1;min-width:0;font-size:17px;padding:8px;background:#000;color:inherit;border:1px solid #446">
-      <button class="allow" data-q="send">SEND</button><button class="deny" data-q="skip">SKIP</button></div></div>`
+      <div class="btns"><input class="qtext" placeholder="…or type your answer" maxlength="4000" type="text">
+      <button class="allow" data-q="send">TRANSMIT</button><button class="deny" data-q="skip">SKIP</button></div></div>`
     : `<div class="ask plate" data-id="${esc(a.id)}">
       <h3>${esc(a.title)}</h3><pre>${esc(a.detail)}</pre>
       <div class="left">${leftLine(a)}</div>
@@ -788,18 +923,18 @@ function setMic(kind, label, msg) {
 }
 mic.onclick = () => toggleRec({
   isBusy: () => mic.classList.contains('busy'),
-  live: () => setMic('live', 'LISTENING<br>TAP TO STOP', '● Recording. Tap the circle when you\'re done.'),
-  busy: () => setMic('busy', 'HEARING…', 'Turning your voice into words…'),
-  reset: () => setMic('', 'TAP TO<br>TALK', ''),
+  live: () => setMic('live', 'COMMS OPEN<br>TAP TO CLOSE', '● Recording. Tap the round screen when you\'re done.'),
+  busy: () => setMic('busy', 'DECODING…', 'Turning your voice into words…'),
+  reset: () => setMic('', 'OPEN<br>COMMS', ''),
   done: heard => {
-    if (!heard) return setMic('', 'TAP TO<br>TALK', 'I didn\'t catch anything. Try again.');
+    if (!heard) return setMic('', 'OPEN<br>COMMS', 'I didn\'t catch anything. Try again.');
     text.value = (text.value ? text.value + ' ' : '') + heard;
-    setMic('', 'TAP TO<br>TALK', 'Check it, then tap SEND.');
+    setMic('', 'OPEN<br>COMMS', 'Check it, then tap TRANSMIT.');
   },
-  fail: msg => { setMic('', 'TAP TO<br>TALK', ''); showOut(msg, true); },
+  fail: msg => { setMic('', 'OPEN<br>COMMS', ''); showOut(msg, true); },
   target: () => ({ to: 'front', mode: mode === 'claude' ? 'inbox' : mode }),
   kept: () => {
-    setMic('', 'TAP TO<br>TALK', '');
+    setMic('', 'OPEN<br>COMMS', '');
     showOut('Your recording is saved on the phone (no signal, or the laptop is off). When the laptop can be reached, it gets turned into words and '
       + (mode === 'ask' ? 'sent to Hermes.' : mode === 'auto' ? 'sorted like any other note.' : 'saved to the Inbox.'), false, null, true);
     buzz(40);
@@ -862,7 +997,7 @@ $('#send').onclick = async () => {
   if (!t) return showOut('Say or type something first.', true);
   if (mode === 'claude') return sendClaude(t);
   if (offline) return saveSendForLater(t);
-  $('#send').disabled = true; $('#send').textContent = 'SENDING…';
+  $('#send').disabled = true; $('#send').textContent = 'TRANSMITTING…';
   showOut(mode === 'inbox' ? 'Saving…' : 'Working on it… (questions can take a minute)');
   try {
     const r = await api('/api/front-door', { body: { text: t, mode, previous: store.get('hermesId', null) }, timeout: 300000 });
@@ -876,7 +1011,7 @@ $('#send').onclick = async () => {
     if (e.offline) saveSendForLater(t);
     else showOut('Not sent: ' + e.message + '\n(Your words are still in the box.)', true);
   }
-  finally { $('#send').disabled = false; $('#send').textContent = 'SEND'; }
+  finally { $('#send').disabled = false; $('#send').textContent = 'TRANSMIT'; }
 };
 
 // ---------- Claude (TALK mode only from the phone) ----------
@@ -885,7 +1020,7 @@ let claudeRunning = false;
 function claudeUi(on) {
   claudeRunning = on;
   $('#send').classList.toggle('stop', on);
-  $('#send').textContent = on ? 'STOP' : 'SEND';
+  $('#send').textContent = on ? 'STOP' : 'TRANSMIT';
   if (!on) $('#claudeLine').textContent = '';
   lamps();
 }
@@ -1032,7 +1167,7 @@ function renderList(l) {
     : '<li class="empty">Nothing on this list yet.</li>';
   const n = l.items.filter(i => i.done).length;
   $('#lvClearChecked').disabled = !n;
-  $('#lvClearChecked').textContent = n ? `DELETE CHECKED (${n})` : 'DELETE CHECKED';
+  $('#lvClearChecked').textContent = n ? `PURGE CHECKED (${n})` : 'PURGE CHECKED';
 }
 
 async function refreshList() {
@@ -1055,7 +1190,7 @@ async function openList(name) {
   if (copy) renderList(copy);                              // show the phone's copy right away
   else { $('#lvName').textContent = name.toUpperCase(); $('#lvItems').innerHTML = '<li class="empty">Loading…</li>'; }
   $('#lvOut').className = 'out';
-  lvMsg('Type or tap 🎤. Commas or "and" add several at once.');
+  lvMsg('Type or tap MIC. Commas or "and" add several at once.');
   if (!Q.all().length) refreshList();                      // with changes still waiting, keep the phone's copy until they're sent
   else flush();
 }
@@ -1090,17 +1225,17 @@ lvMic.onclick = () => toggleRec({
   isBusy: () => lvMic.classList.contains('busy'),
   live: () => { lvMic.className = 'live'; lvMic.textContent = '■ STOP'; lvMsg('● Listening… tap STOP when done.', true); },
   busy: () => { lvMic.className = 'busy'; lvMic.textContent = '…'; lvMsg('Hearing…'); },
-  reset: () => { lvMic.className = ''; lvMic.innerHTML = '&#x1F3A4;'; lvMsg(''); },
+  reset: () => { lvMic.className = ''; lvMic.textContent = 'MIC'; lvMsg(''); },
   done: heard => {
-    lvMic.className = ''; lvMic.innerHTML = '&#x1F3A4;';
+    lvMic.className = ''; lvMic.textContent = 'MIC';
     if (!heard) return lvMsg('Didn\'t catch that. Try again.');
     lvMsg('');
     addItems(heard);          // straight onto this list (Undo if it misheard)
   },
-  fail: msg => { lvMic.className = ''; lvMic.innerHTML = '&#x1F3A4;'; lvOut(msg, true); },
+  fail: msg => { lvMic.className = ''; lvMic.textContent = 'MIC'; lvOut(msg, true); },
   target: () => ({ to: 'list', name: cur ? cur.name : 'To-Do' }),
   kept: () => {
-    lvMic.className = ''; lvMic.innerHTML = '&#x1F3A4;'; lvMsg('');
+    lvMic.className = ''; lvMic.textContent = 'MIC'; lvMsg('');
     lvOut('Your recording is saved on the phone (no signal, or the laptop is off). It goes onto this list when the laptop can be reached.', false, null, true);
     buzz(40);
   },
@@ -1161,7 +1296,7 @@ function renderProjects(list) {
       <h3>${esc(p.title)} <span class="st ${cls}">${esc(p.local ? 'LOCAL ONLY' : p.status || '?')}</span></h3>
       ${p.steps && p.steps[0] ? `<p>Next: ${esc(p.steps[0])}</p>` : ''}
       ${p.local ? '<p>Private: only Hermes with PRIVATE on (on the laptop).</p>'
-        : `<button data-pick="${esc(p.name)}" data-title="${esc(p.title)}">TALK TO CLAUDE ABOUT THIS</button>`}</div>`;
+        : `<button data-pick="${esc(p.name)}" data-title="${esc(p.title)}">BRIEF CLAUDE ON THIS</button>`}</div>`;
   }).join('') : '<div class="empty">No project notes found.</div>';
 }
 // ---------- CALENDAR ----------

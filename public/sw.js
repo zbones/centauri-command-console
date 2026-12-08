@@ -2,7 +2,7 @@
 // Only covers the phone page (registered with scope "/phone"), never the laptop dashboard.
 // API calls are not touched here: the page itself saves changes on the phone and sends them later.
 'use strict';
-const CACHE = 'centauri-phone-v3';
+const CACHE = 'centauri-phone-v4';
 const SHELL = ['phone.html', 'phone.webmanifest', 'brand/icon.svg'];
 
 self.addEventListener('install', e => {
